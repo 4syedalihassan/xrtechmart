@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'Analytics - XRTech Mart' %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+<!-- Admin Header -->
+<%- include('partials/admin-header') %>
+
+<div class="flex">
+    <!-- Sidebar -->
+    <%- include('partials/admin-sidebar', { currentPage: 'analytics' }) %>
+
+    <!-- Main Content -->
+    <div class="flex-1 p-8">
+        <!-- Flash Messages -->
+        <% if (typeof messages !== 'undefined' && messages.error && messages.error.length > 0) { %>
+            <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <%= messages.error[0] %>
+            </div>
+        <% } %>
+
+        <% if (typeof messages !== 'undefined' && messages.success && messages.success.length > 0) { %>
+            <div class="mb-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                <%= messages.success[0] %>
+            </div>
+        <% } %>
+
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Analytics Dashboard</h1>
+            <p class="text-gray-600 dark:text-gray-400">Comprehensive insights into your XRTech Mart performance</p>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                        <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Products</p>
+                        <p class="text-2xl font-semibold text-gray-900 dark:text-white">
+                            <%= typeof analytics !== 'undefined' ? analytics.totalProducts : 0 %>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-green-100 dark:bg-green-900 rounded-lg">
+                        <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Orders</p>
+                        <p class="text-2xl font-semibold text-gray-900 dark:text-white">
+                            <%= typeof analytics !== 'undefined' ? analytics.totalOrders : 0 %>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg">
+                        <svg class="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Revenue</p>
+                        <p class="text-2xl font-semibold text-gray-900 dark:text-white">
+                            ₨<%= typeof analytics !== 'undefined' ? analytics.totalRevenue.toLocaleString() : '0' %>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-2 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
+                        <svg class="w-6 h-6 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Conversion Rate</p>
+                        <p class="text-2xl font-semibold text-gray-900 dark:text-white">
+                            <%= typeof analytics !== 'undefined' ? analytics.conversionRate : 0 %>%
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- XR Experience Analytics -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-8">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">XR Experience Usage</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center">
+                    <div class="text-4xl mb-2">🥽</div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">VR Sessions</h3>
+                    <p class="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                        <%= typeof analytics !== 'undefined' && analytics.xrUsage ? analytics.xrUsage.vrSessions : 0 %>
+                    </p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">This month</p>
+                </div>
+                <div class="text-center">
+                    <div class="text-4xl mb-2">📱</div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">AR Previews</h3>
+                    <p class="text-2xl font-bold text-green-600 dark:text-green-400">
+                        <%= typeof analytics !== 'undefined' && analytics.xrUsage ? analytics.xrUsage.arPreviews : 0 %>
+                    </p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">This month</p>
+                </div>
+                <div class="text-center">
+                    <div class="text-4xl mb-2">🌟</div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Total XR Interactions</h3>
+                    <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        <%= typeof analytics !== 'undefined' && analytics.xrUsage ? analytics.xrUsage.totalXrInteractions : 0 %>
+                    </p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">All time</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Sales Chart -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Sales Trend</h3>
+                <canvas id="salesChart" width="400" height="200"></canvas>
+            </div>
+
+            <!-- Product Performance -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Top Products</h3>
+                <% if (typeof analytics !== 'undefined' && analytics.topProducts && analytics.topProducts.length > 0) { %>
+                    <div class="space-y-4">
+                        <% analytics.topProducts.slice(0, 5).forEach((product, index) => { %>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <span class="w-6 h-6 bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-sm font-medium mr-3">
+                                        <%= index + 1 %>
+                                    </span>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900 dark:text-white"><%= product.name %></p>
+                                        <p class="text-xs text-gray-600 dark:text-gray-400">₨<%= product.price %></p>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-1">
+                                    <% if (product.vr_ready) { %>
+                                        <span class="text-purple-600 dark:text-purple-400">🥽</span>
+                                    <% } %>
+                                    <% if (product.ar_ready) { %>
+                                        <span class="text-green-600 dark:text-green-400">📱</span>
+                                    <% } %>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <div class="text-center py-8">
+                        <p class="text-gray-500 dark:text-gray-400">No product data available</p>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Activity</h3>
+            <% if (typeof analytics !== 'undefined' && analytics.recentActivity && analytics.recentActivity.length > 0) { %>
+                <div class="space-y-4">
+                    <% analytics.recentActivity.forEach(activity => { %>
+                        <div class="flex items-center space-x-3">
+                            <div class="flex-shrink-0">
+                                <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                                    <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-900 dark:text-white"><%= activity.description %></p>
+                                <p class="text-xs text-gray-600 dark:text-gray-400"><%= activity.time %></p>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } else { %>
+                <div class="text-center py-8">
+                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                    <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No recent activity</h3>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Activity will appear here as your store grows.</p>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="/js/main.js"></script>
+
+<script>
+    // Sales Chart
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    const salesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+                label: 'Sales (₨)',
+                data: [12000, 19000, 15000, 25000, 22000, 30000],
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '₨' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Dark mode handling for charts
+    function updateChartTheme() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const textColor = isDark ? '#e5e7eb' : '#374151';
+        const gridColor = isDark ? '#374151' : '#e5e7eb';
+
+        salesChart.options.scales.x.ticks.color = textColor;
+        salesChart.options.scales.y.ticks.color = textColor;
+        salesChart.options.scales.x.grid.color = gridColor;
+        salesChart.options.scales.y.grid.color = gridColor;
+        salesChart.update();
+    }
+
+    // Call on page load
+    updateChartTheme();
+
+    // Update when theme changes
+    const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+                updateChartTheme();
+            }
+        });
+    });
+
+    observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class']
+    });
+</script>
+</body>
+</html>

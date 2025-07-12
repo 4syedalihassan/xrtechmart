@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'XRTech Mart - Your VR/AR Shopping Experience' %></title>
+    <meta name="description" content="Experience the future of shopping with XRTech Mart. Browse products in VR, preview items with AR, and enjoy immersive e-commerce like never before.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+<!-- Header -->
+<%- include('partials/header') %>
+
+<!-- Hero Section -->
+<section class="relative bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 text-white overflow-hidden" style="margin-top: -1px;">
+    <!-- Background Pattern -->
+    <div class="absolute inset-0 opacity-10">
+        <div class="absolute inset-0 bg-gradient-to-r from-cyan-400 to-blue-400"></div>
+        <div class="absolute inset-0" style="background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.3) 1px, transparent 0); background-size: 20px 20px;"></div>
+    </div>
+    
+    <!-- Floating Elements -->
+    <div class="absolute top-20 left-10 w-20 h-20 bg-purple-500 rounded-full opacity-20 animate-pulse"></div>
+    <div class="absolute top-40 right-20 w-16 h-16 bg-cyan-500 rounded-full opacity-20 animate-bounce"></div>
+    <div class="absolute bottom-20 left-20 w-12 h-12 bg-pink-500 rounded-full opacity-20 animate-pulse"></div>
+    
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32">
+        <div class="text-center">
+            <!-- Main Heading -->
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
+                Welcome to 
+                <span class="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                    XRTech Mart
+                </span>
+            </h1>
+            
+            <!-- Subheading -->
+            <p class="text-xl md:text-2xl lg:text-3xl mb-4 text-gray-200 font-light">
+                The Future of Shopping is Here
+            </p>
+            
+            <!-- Description -->
+            <p class="text-lg md:text-xl mb-12 max-w-4xl mx-auto text-gray-300 leading-relaxed">
+                Experience immersive shopping with cutting-edge VR technology, preview products in AR, 
+                and discover a new dimension of e-commerce. Shop like never before!
+            </p>
+
+            <!-- CTA Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center mb-16">
+                <a href="/vr-store" class="group inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 transition-all duration-300 font-semibold text-lg shadow-xl hover:shadow-2xl transform hover:-translate-y-1">
+                    <span class="text-2xl mr-3">🥽</span>
+                    Enter VR Store
+                    <svg class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                    </svg>
+                </a>
+                
+                <a href="/ar-experience" class="group inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-xl hover:from-green-700 hover:to-teal-700 transition-all duration-300 font-semibold text-lg shadow-xl hover:shadow-2xl transform hover:-translate-y-1">
+                    <span class="text-2xl mr-3">📱</span>
+                    Try AR Preview
+                    <svg class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                    </svg>
+                </a>
+                
+                <a href="/products" class="group inline-flex items-center justify-center px-8 py-4 bg-transparent border-2 border-white text-white rounded-xl hover:bg-white hover:text-gray-900 transition-all duration-300 font-semibold text-lg shadow-xl hover:shadow-2xl transform hover:-translate-y-1">
+                    <span class="text-2xl mr-3">🛍️</span>
+                    Browse Products
+                    <svg class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
+                <div class="group text-center p-6 rounded-2xl bg-white bg-opacity-10 backdrop-blur-sm hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform duration-300">🥽</div>
+                    <h3 class="text-xl font-semibold mb-3 text-cyan-300">Virtual Reality Shopping</h3>
+                    <p class="text-gray-200">Walk through our virtual store and interact with products in 3D space</p>
+                </div>
+                
+                <div class="group text-center p-6 rounded-2xl bg-white bg-opacity-10 backdrop-blur-sm hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform duration-300">📱</div>
+                    <h3 class="text-xl font-semibold mb-3 text-green-300">Augmented Reality Preview</h3>
+                    <p class="text-gray-200">See how products look in your real environment before buying</p>
+                </div>
+                
+                <div class="group text-center p-6 rounded-2xl bg-white bg-opacity-10 backdrop-blur-sm hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform duration-300">🌟</div>
+                    <h3 class="text-xl font-semibold mb-3 text-purple-300">Immersive Experience</h3>
+                    <p class="text-gray-200">Next-generation shopping with cutting-edge XR technology</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Products -->
+<section class="py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
+                Featured Products
+            </h2>
+            <p class="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                Discover our handpicked selection of XR-ready products. Experience them in VR or preview with AR.
+            </p>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <% if (typeof featuredProducts !== 'undefined' && featuredProducts.length > 0) { %>
+                <% featuredProducts.forEach(product => { %>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:shadow-xl transition-shadow product-card">
+                        <!-- Product Image -->
+                        <div class="w-full overflow-hidden rounded-t-lg bg-gray-200" style="height: 200px;">
+                            <img src="<%= product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg' %>"
+                                 alt="<%= product.name %>"
+                                 class="h-full w-full object-cover object-center"
+                                 onerror="this.src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect fill=\"%23e5e7eb\" width=\"400\" height=\"300\"/><text y=\"50%\" x=\"50%\" text-anchor=\"middle\" dy=\".3em\" fill=\"%236b7280\" font-size=\"18\">No Image</text></svg>'">
+                        </div>
+
+                        <!-- Product Info -->
+                        <div class="p-6">
+                            <!-- XR Badges -->
+                            <div class="flex gap-1 mb-3">
+                                <% if (product.vr_ready) { %>
+                                    <span class="xr-badge xr-badge-vr">🥽 VR</span>
+                                <% } %>
+                                <% if (product.ar_ready) { %>
+                                    <span class="xr-badge xr-badge-ar">📱 AR</span>
+                                <% } %>
+                            </div>
+
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2 line-clamp-2">
+                                <a href="/product/<%= product.slug || product.id %>"><%= product.name %></a>
+                            </h3>
+
+                            <p class="text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-2">
+                                <%= product.short_description || product.description || 'Premium quality product' %>
+                            </p>
+
+                            <!-- Price -->
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <span class="text-2xl font-bold text-gray-900 dark:text-white">
+                                        <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(product.price || 0).toFixed(0) :
+                                            settings.currency === 'EUR' ? '€' + parseFloat(product.price || 0).toFixed(2) :
+                                            settings.currency === 'GBP' ? '£' + parseFloat(product.price || 0).toFixed(2) :
+                                            '$' + parseFloat(product.price || 0).toFixed(2) %>
+                                    </span>
+                                    <% if (product.compare_price && product.compare_price > product.price) { %>
+                                        <span class="text-sm text-gray-500 line-through ml-2">
+                                            <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(product.compare_price).toFixed(0) :
+                                                settings.currency === 'EUR' ? '€' + parseFloat(product.compare_price).toFixed(2) :
+                                                settings.currency === 'GBP' ? '£' + parseFloat(product.compare_price).toFixed(2) :
+                                                '$' + parseFloat(product.compare_price).toFixed(2) %>
+                                        </span>
+                                    <% } %>
+                                </div>
+
+                                <!-- Rating -->
+                                <div class="flex items-center">
+                                    <div class="flex text-yellow-400 text-sm">
+                                        ★★★★☆
+                                    </div>
+                                    <span class="text-xs text-gray-600 dark:text-gray-400 ml-1">(4.2)</span>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex gap-2">
+                                <button onclick="addToCart('<%= product.id %>')"
+                                        class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                                    Add to Cart
+                                </button>
+
+                                <% if (product.ar_ready) { %>
+                                    <a href="/ar-experience?product=<%= product.id %>"
+                                       class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                                       title="View in AR">
+                                        📱
+                                    </a>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+                <% }); %>
+            <% } else { %>
+                <!-- Demo Products -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg hover:shadow-xl transition-shadow product-card">
+                    <div class="w-full overflow-hidden rounded-t-lg bg-gray-200" style="height: 200px;">
+                        <div class="h-full w-full bg-gradient-to-br from-purple-400 to-blue-500 flex items-center justify-center">
+                            <span class="text-white text-6xl">🥽</span>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex gap-1 mb-3">
+                            <span class="xr-badge xr-badge-vr">🥽 VR</span>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">VR Gaming Headset</h3>
+                        <p class="text-gray-600 dark:text-gray-400 text-sm mb-4">Premium VR headset for immersive gaming</p>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-2xl font-bold text-gray-900 dark:text-white">$299.99</span>
+                            <div class="flex items-center">
+                                <div class="flex text-yellow-400 text-sm">★★★★☆</div>
+                                <span class="text-xs text-gray-600 dark:text-gray-400 ml-1">(4.2)</span>
+                            </div>
+                        </div>
+                        <button class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                            Add Demo Products First
+                        </button>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- View All Products Button -->
+        <div class="text-center mt-12">
+            <a href="/products" class="inline-flex items-center px-8 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold text-lg shadow-lg">
+                View All Products
+                <svg class="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                </svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose XRTech Mart -->
+<section class="py-16 bg-white dark:bg-gray-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
+                Why Choose XRTech Mart?
+            </h2>
+            <p class="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                We're pioneering the future of online shopping with cutting-edge XR technology.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div class="text-center p-6">
+                <div class="w-16 h-16 bg-purple-100 dark:bg-purple-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">Lightning Fast</h3>
+                <p class="text-gray-600 dark:text-gray-400">Optimized XR experiences that load quickly and run smoothly on any device.</p>
+            </div>
+
+            <div class="text-center p-6">
+                <div class="w-16 h-16 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">Quality Guaranteed</h3>
+                <p class="text-gray-600 dark:text-gray-400">All products are carefully curated and tested for the best XR compatibility.</p>
+            </div>
+
+            <div class="text-center p-6">
+                <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M12 2.25A9.75 9.75 0 002.25 12c0 5.384 4.365 9.75 9.75 9.75s9.75-4.366 9.75-9.75S17.634 2.25 12 2.25z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">24/7 Support</h3>
+                <p class="text-gray-600 dark:text-gray-400">Expert support for all your XR shopping needs, whenever you need it.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Newsletter Signup -->
+<section class="py-16 bg-gray-900 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">Stay Updated</h2>
+        <p class="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
+            Get the latest XR shopping features, new product launches, and exclusive offers delivered to your inbox.
+        </p>
+
+        <form id="heroNewsletterForm" class="max-w-md mx-auto flex flex-col sm:flex-row gap-4">
+            <input type="email" id="heroNewsletterEmail" placeholder="Enter your email" required
+                   class="flex-1 px-4 py-3 rounded-lg border border-gray-600 bg-gray-800 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <button type="submit"
+                    class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold">
+                Subscribe
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- Footer -->
+<%- include('partials/footer') %>
+
+<!-- Scripts -->
+<script src="/js/main.js"></script>
+
+<script>
+    // Hero newsletter form
+    document.getElementById('heroNewsletterForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const email = document.getElementById('heroNewsletterEmail').value;
+        const button = e.target.querySelector('button[type="submit"]');
+        const originalText = button.textContent;
+
+        try {
+            button.textContent = 'Subscribing...';
+            button.disabled = true;
+
+            const response = await fetch('/newsletter/subscribe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                button.textContent = 'Subscribed!';
+                document.getElementById('heroNewsletterEmail').value = '';
+                showNotification('Successfully subscribed to newsletter!', 'success');
+            } else {
+                throw new Error(result.error || 'Subscription failed');
+            }
+        } catch (error) {
+            console.error('Newsletter subscription error:', error);
+            button.textContent = 'Try Again';
+            showNotification(error.message || 'Subscription failed', 'error');
+        } finally {
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.disabled = false;
+            }, 2000);
+        }
+    });
+</script>
+</body>
+</html>

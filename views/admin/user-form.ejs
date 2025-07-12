@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'User Form - XRTech Mart' %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+<!-- Admin Header -->
+<%- include('partials/admin-header') %>
+
+<div class="flex">
+    <!-- Sidebar -->
+    <%- include('partials/admin-sidebar', { currentPage: 'users' }) %>
+
+    <!-- Main Content -->
+    <div class="flex-1 p-8">
+        <!-- Flash Messages -->
+        <% if (typeof messages !== 'undefined' && messages.error && messages.error.length > 0) { %>
+            <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <%= messages.error[0] %>
+            </div>
+        <% } %>
+
+        <% if (typeof messages !== 'undefined' && messages.success && messages.success.length > 0) { %>
+            <div class="mb-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                <%= messages.success[0] %>
+            </div>
+        <% } %>
+
+        <!-- Page Header -->
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+                    <%= isEditing ? 'Edit User' : 'Add New User' %>
+                </h1>
+                <p class="text-gray-600 dark:text-gray-400">
+                    <%= isEditing ? 'Update user information and permissions' : 'Create a new user with admin or customer role' %>
+                </p>
+            </div>
+            <a href="/admin/users" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                ← Back to Users
+            </a>
+        </div>
+
+        <!-- User Form -->
+        <form action="<%= isEditing ? `/admin/users/${user.id}` : '/admin/users' %>" method="POST" class="space-y-8">
+            <% if (isEditing) { %>
+                <input type="hidden" name="_method" value="PUT">
+            <% } %>
+
+            <!-- Basic Information -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">User Information</h2>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <label for="full_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Full Name *</label>
+                        <input type="text" id="full_name" name="full_name" required
+                               value="<%= user ? user.full_name : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="Enter full name">
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email Address *</label>
+                        <input type="email" id="email" name="email" required
+                               value="<%= user ? user.email : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="Enter email address">
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Password <%= isEditing ? '(leave blank to keep current)' : '*' %>
+                        </label>
+                        <input type="password" id="password" name="password" <%= !isEditing ? 'required' : '' %>
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="Enter password">
+                    </div>
+
+                    <div>
+                        <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">User Role *</label>
+                        <select id="role" name="role" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                            <option value="">Select a role</option>
+                            <option value="customer" <%= user && user.role === 'customer' ? 'selected' : '' %>>
+                                Customer
+                            </option>
+                            <option value="admin" <%= user && user.role === 'admin' ? 'selected' : '' %>>
+                                Admin
+                            </option>
+                            <% if (currentUserRole === 'super_admin') { %>
+                                <option value="super_admin" <%= user && user.role === 'super_admin' ? 'selected' : '' %>>
+                                    Super Admin
+                                </option>
+                            <% } %>
+                        </select>
+                        <% if (currentUserRole !== 'super_admin') { %>
+                            <p class="mt-1 text-xs text-orange-600 dark:text-orange-400">
+                                Note: Only super administrators can create super admin accounts
+                            </p>
+                        <% } %>
+                    </div>
+                </div>
+
+                <% if (isEditing && user) { %>
+                <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Created</label>
+                        <p class="text-gray-600 dark:text-gray-400">
+                            <%= new Date(user.created_at).toLocaleDateString() %> at <%= new Date(user.created_at).toLocaleTimeString() %>
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">User ID</label>
+                        <p class="text-gray-600 dark:text-gray-400"><%= user.id %></p>
+                    </div>
+                </div>
+                <% } %>
+            </div>
+
+            <!-- Role Information -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Role Permissions</h2>
+                
+                <div class="space-y-4">
+                    <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-900 dark:text-white mb-2">Customer</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            Can browse products, make purchases, and manage their own account. Cannot access admin features.
+                        </p>
+                    </div>
+                    
+                    <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-900 dark:text-white mb-2">Admin</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            Can manage products, categories, orders, and view analytics. Can create and manage other admin users.
+                        </p>
+                    </div>
+                    
+                    <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-900 dark:text-white mb-2">Super Admin</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            Full system access including settings management, user roles, and system configuration.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
+                <a href="/admin/users" class="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                    Cancel
+                </a>
+                <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    <%= isEditing ? 'Update User' : 'Create User' %>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Theme toggle functionality
+    function toggleTheme() {
+        fetch('/toggle-theme', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                document.documentElement.setAttribute('data-theme', data.theme);
+                if (data.theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize theme
+        const theme = document.documentElement.getAttribute('data-theme') || 'light';
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+
+        // Theme toggle button
+        const themeToggle = document.getElementById('themeToggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', toggleTheme);
+        }
+    });
+</script>
+</body>
+</html>

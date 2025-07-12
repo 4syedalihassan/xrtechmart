@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+<%- include('partials/header') %>
+
+<div class="container mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold mb-8">Shopping Cart</h1>
+
+    <% if (cartItems && cartItems.length > 0) { %>
+        <div class="bg-white rounded-lg shadow p-6">
+            <% cartItems.forEach(item => { %>
+                <div class="flex items-center justify-between border-b py-4">
+                    <div class="flex items-center">
+                        <img src="<%= item.image || '/images/placeholder.jpg' %>" alt="<%= item.name %>" class="w-20 h-20 object-cover rounded-lg border">
+                        <div class="ml-4">
+                            <h3 class="font-semibold text-gray-900 dark:text-white"><%= item.name %></h3>
+                            <p class="text-gray-600 dark:text-gray-400">
+                                <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(item.price || 0).toFixed(0) :
+                                    settings.currency === 'EUR' ? '€' + parseFloat(item.price || 0).toFixed(2) :
+                                    settings.currency === 'GBP' ? '£' + parseFloat(item.price || 0).toFixed(2) :
+                                    '$' + parseFloat(item.price || 0).toFixed(2) %>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <!-- Quantity Controls -->
+                        <div class="flex items-center border border-gray-300 dark:border-gray-600 rounded-lg">
+                            <button onclick="updateQuantity('<%= item.id %>', <%= item.quantity - 1 %>)" 
+                                    class="px-3 py-1 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 <%= item.quantity <= 1 ? 'opacity-50 cursor-not-allowed' : '' %>" 
+                                    <%= item.quantity <= 1 ? 'disabled' : '' %>>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                </svg>
+                            </button>
+                            <span class="px-4 py-1 text-center min-w-[50px] text-gray-900 dark:text-white font-medium"><%= item.quantity %></span>
+                            <button onclick="updateQuantity('<%= item.id %>', <%= item.quantity + 1 %>)" 
+                                    class="px-3 py-1 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <!-- Remove Item Button -->
+                        <button onclick="removeFromCart('<%= item.id %>')" 
+                                class="px-3 py-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300" 
+                                title="Remove item">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                        
+                        <!-- Item Total -->
+                        <div class="text-right min-w-[80px]">
+                            <span class="font-bold text-gray-900 dark:text-white">
+                                <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(item.price * item.quantity || 0).toFixed(0) :
+                                    settings.currency === 'EUR' ? '€' + parseFloat(item.price * item.quantity || 0).toFixed(2) :
+                                    settings.currency === 'GBP' ? '£' + parseFloat(item.price * item.quantity || 0).toFixed(2) :
+                                    '$' + parseFloat(item.price * item.quantity || 0).toFixed(2) %>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            <% }); %>
+
+            <div class="flex justify-between items-center mt-6">
+                <span class="text-xl font-bold text-gray-900 dark:text-white">
+                    Total: <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(cartTotal || 0).toFixed(0) :
+                               settings.currency === 'EUR' ? '€' + parseFloat(cartTotal || 0).toFixed(2) :
+                               settings.currency === 'GBP' ? '£' + parseFloat(cartTotal || 0).toFixed(2) :
+                               '$' + parseFloat(cartTotal || 0).toFixed(2) %>
+                </span>
+                <a href="/checkout" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                    Proceed to Checkout
+                </a>
+            </div>
+        </div>
+    <% } else { %>
+        <div class="text-center py-12">
+            <p class="text-gray-600 mb-4">Your cart is empty</p>
+            <a href="/products" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                Continue Shopping
+            </a>
+        </div>
+    <% } %>
+</div>
+
+<%- include('partials/footer') %>
+
+<script>
+// Update item quantity in cart
+async function updateQuantity(itemId, newQuantity) {
+    if (newQuantity < 1) return;
+    
+    try {
+        const response = await fetch('/cart/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                itemId: itemId,
+                quantity: newQuantity
+            })
+        });
+        
+        if (response.ok) {
+            // Reload page to show updated cart
+            window.location.reload();
+        } else {
+            console.error('Failed to update quantity');
+        }
+    } catch (error) {
+        console.error('Error updating quantity:', error);
+    }
+}
+
+// Remove item from cart
+async function removeFromCart(itemId) {
+    if (!confirm('Are you sure you want to remove this item from your cart?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/cart/remove', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                itemId: itemId
+            })
+        });
+        
+        if (response.ok) {
+            // Reload page to show updated cart
+            window.location.reload();
+        } else {
+            console.error('Failed to remove item');
+        }
+    } catch (error) {
+        console.error('Error removing item:', error);
+    }
+}
+</script>
+
+</body>
+</html>

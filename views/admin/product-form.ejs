@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'Product Form - XRTech Mart' %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .drag-drop-area {
+            border: 2px dashed #d1d5db;
+            transition: all 0.3s ease;
+        }
+        .drag-drop-area.dragover {
+            border-color: #3b82f6;
+            background-color: #dbeafe;
+        }
+        .dark .drag-drop-area {
+            border-color: #6b7280;
+        }
+        .dark .drag-drop-area.dragover {
+            border-color: #60a5fa;
+            background-color: #1e3a8a;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+<!-- Admin Header -->
+<%- include('partials/admin-header') %>
+
+<div class="flex">
+    <!-- Sidebar -->
+    <%- include('partials/admin-sidebar', { currentPage: 'products' }) %>
+
+    <!-- Main Content -->
+    <div class="flex-1 p-8">
+        <!-- Flash Messages -->
+        <% if (typeof messages !== 'undefined' && messages.error && messages.error.length > 0) { %>
+            <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <%= messages.error[0] %>
+            </div>
+        <% } %>
+
+        <% if (typeof messages !== 'undefined' && messages.success && messages.success.length > 0) { %>
+            <div class="mb-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                <%= messages.success[0] %>
+            </div>
+        <% } %>
+
+        <!-- Page Header -->
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+                    <%= isEditing ? 'Edit Product' : 'Add New Product' %>
+                </h1>
+                <p class="text-gray-600 dark:text-gray-400">
+                    <%= isEditing ? 'Update product information and media' : 'Create a new product with images and 3D models' %>
+                </p>
+            </div>
+            <a href="/admin/products" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                ← Back to Products
+            </a>
+        </div>
+
+        <!-- Product Form -->
+        <form action="<%= isEditing ? `/admin/products/${product.id}` : '/admin/products' %>" method="POST" enctype="multipart/form-data" class="space-y-8">
+            <% if (isEditing) { %>
+                <input type="hidden" name="_method" value="PUT">
+            <% } %>
+
+            <!-- Basic Information -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Basic Information</h2>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Product Name *</label>
+                        <input type="text" id="name" name="name" required
+                               value="<%= product ? product.name : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="Enter product name">
+                    </div>
+
+                    <div>
+                        <label for="slug" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">URL Slug *</label>
+                        <input type="text" id="slug" name="slug" required
+                               value="<%= product ? product.slug : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="product-url-slug">
+                    </div>
+
+                    <div>
+                        <label for="sku" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">SKU</label>
+                        <input type="text" id="sku" name="sku"
+                               value="<%= product ? product.sku : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="Product SKU">
+                    </div>
+
+                    <div>
+                        <label for="category_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category *</label>
+                        <select id="category_id" name="category_id" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                            <option value="">Select a category</option>
+                            <% categories.forEach(function(category) { %>
+                                <option value="<%= category.id %>" <%= product && product.category_id === category.id ? 'selected' : '' %>>
+                                    <%= category.name %>
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <label for="short_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Short Description</label>
+                    <input type="text" id="short_description" name="short_description"
+                           value="<%= product ? product.short_description : '' %>"
+                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                           placeholder="Brief product description for listings">
+                </div>
+
+                <div class="mt-6">
+                    <label for="description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Full Description</label>
+                    <textarea id="description" name="description" rows="4"
+                              class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                              placeholder="Detailed product description"><%= product ? product.description : '' %></textarea>
+                </div>
+            </div>
+
+            <!-- Pricing & Inventory -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Pricing & Inventory</h2>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div>
+                        <label for="price" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Price *</label>
+                        <div class="relative">
+        <span class="absolute left-3 top-2 text-gray-500" id="currencySymbol">
+            <%= settings.currency === 'PKR' ? 'Rs' :
+                    settings.currency === 'EUR' ? '€' :
+                            settings.currency === 'GBP' ? '£' :
+                                    settings.currency === 'CAD' ? 'C$' : '$' %>
+        </span>
+                            <input type="number" id="price" name="price" step="0.01" required
+                                   value="<%= product ? product.price : '' %>"
+                                   class="w-full pl-8 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                                   placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="compare_price" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Compare Price</label>
+                        <div class="relative">
+        <span class="absolute left-3 top-2 text-gray-500">
+            <%= settings.currency === 'PKR' ? 'Rs' :
+                    settings.currency === 'EUR' ? '€' :
+                            settings.currency === 'GBP' ? '£' :
+                                    settings.currency === 'CAD' ? 'C$' : '$' %>
+        </span>
+                            <input type="number" id="compare_price" name="compare_price" step="0.01"
+                                   value="<%= product ? product.compare_price : '' %>"
+                                   class="w-full pl-8 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                                   placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="inventory_quantity" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Stock Quantity *</label>
+                        <input type="number" id="inventory_quantity" name="inventory_quantity" required
+                               value="<%= product ? product.inventory_quantity : '0' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Images -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Product Images</h2>
+
+                <div class="space-y-4">
+                    <div class="drag-drop-area rounded-lg p-8 text-center" id="imageDropArea">
+                        <div class="mb-4">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </div>
+                        <div class="text-gray-600 dark:text-gray-400">
+                            <p class="text-lg font-medium">Drag and drop images here</p>
+                            <p class="text-sm">or click to browse files</p>
+                            <p class="text-xs mt-2">PNG, JPG, WEBP up to 10MB each</p>
+                        </div>
+                        <input type="file" id="images" name="images" multiple accept="image/*" class="hidden">
+                    </div>
+
+                    <div id="imagePreview" class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4"></div>
+                </div>
+            </div>
+
+            <!-- 3D Models -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">3D Models (XR Features)</h2>
+
+                <div class="space-y-4">
+                    <div class="drag-drop-area rounded-lg p-8 text-center" id="modelDropArea">
+                        <div class="mb-4">
+                            <svg class="mx-auto h-12 w-12 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                            </svg>
+                        </div>
+                        <div class="text-gray-600 dark:text-gray-400">
+                            <p class="text-lg font-medium">Upload 3D Models</p>
+                            <p class="text-sm">GLB, GLTF files for VR/AR experiences</p>
+                            <p class="text-xs mt-2">GLB files up to 50MB each</p>
+                        </div>
+                        <input type="file" id="models" name="models" multiple accept=".glb,.gltf" class="hidden">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="vr_ready" name="vr_ready"
+                                    <%= product && product.vr_ready ? 'checked' : '' %>
+                                   class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded">
+                            <label for="vr_ready" class="ml-2 block text-sm text-gray-900 dark:text-white">
+                                VR Ready (Optimized for virtual reality)
+                            </label>
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="ar_ready" name="ar_ready"
+                                    <%= product && product.ar_ready ? 'checked' : '' %>
+                                   class="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded">
+                            <label for="ar_ready" class="ml-2 block text-sm text-gray-900 dark:text-white">
+                                AR Ready (Optimized for augmented reality)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="modelPreview" class="space-y-2 mt-4"></div>
+                </div>
+            </div>
+
+            <!-- Product Settings -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Product Settings</h2>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status *</label>
+                        <select id="status" name="status" required
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                            <option value="draft" <%= product && product.status === 'draft' ? 'selected' : '' %>>Draft</option>
+                            <option value="active" <%= product && product.status === 'active' ? 'selected' : '' %>>Active</option>
+                            <option value="inactive" <%= product && product.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="tags" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tags</label>
+                        <input type="text" id="tags" name="tags"
+                               value="<%= product && product.tags ? product.tags.join(', ') : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="organic, fresh, healthy (comma separated)">
+                    </div>
+                </div>
+
+                <div class="mt-6 flex items-center">
+                    <input type="checkbox" id="featured" name="featured"
+                            <%= product && product.featured ? 'checked' : '' %>
+                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                    <label for="featured" class="ml-2 block text-sm text-gray-900 dark:text-white">
+                        Featured Product (Show on homepage)
+                    </label>
+                </div>
+            </div>
+
+            <!-- Nutrition Facts (for food items) -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">Nutrition Facts (Optional)</h2>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Calories</label>
+                        <input type="text" name="nutrition[calories]"
+                               value="<%= product && product.nutrition_facts ? product.nutrition_facts.calories : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="89 kcal">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Protein</label>
+                        <input type="text" name="nutrition[protein]"
+                               value="<%= product && product.nutrition_facts ? product.nutrition_facts.protein : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="1.1g">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Carbs</label>
+                        <input type="text" name="nutrition[carbs]"
+                               value="<%= product && product.nutrition_facts ? product.nutrition_facts.carbs : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="22.8g">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Fat</label>
+                        <input type="text" name="nutrition[fat]"
+                               value="<%= product && product.nutrition_facts ? product.nutrition_facts.fat : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="0.3g">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Fiber</label>
+                        <input type="text" name="nutrition[fiber]"
+                               value="<%= product && product.nutrition_facts ? product.nutrition_facts.fiber : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="2.6g">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sugar</label>
+                        <input type="text" name="nutrition[sugar]"
+                               value="<%= product && product.nutrition_facts ? product.nutrition_facts.sugar : '' %>"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                               placeholder="12.2g">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
+                <a href="/admin/products" class="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                    Cancel
+                </a>
+                <div class="flex space-x-3">
+                    <button type="submit" name="action" value="draft" class="px-6 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                        Save as Draft
+                    </button>
+                    <button type="submit" name="action" value="publish" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <%= isEditing ? 'Update Product' : 'Publish Product' %>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Auto-generate slug from name
+    document.getElementById('name').addEventListener('input', function() {
+        const name = this.value;
+        const slug = name.toLowerCase()
+            .replace(/[^a-z0-9 -]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .trim('-');
+        document.getElementById('slug').value = slug;
+    });
+
+    // Image drag and drop
+    const imageDropArea = document.getElementById('imageDropArea');
+    const imageInput = document.getElementById('images');
+    const imagePreview = document.getElementById('imagePreview');
+
+    imageDropArea.addEventListener('click', () => imageInput.click());
+
+    imageDropArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        imageDropArea.classList.add('dragover');
+    });
+
+    imageDropArea.addEventListener('dragleave', () => {
+        imageDropArea.classList.remove('dragover');
+    });
+
+    imageDropArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        imageDropArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        handleImageFiles(files);
+    });
+
+    imageInput.addEventListener('change', (e) => {
+        handleImageFiles(e.target.files);
+    });
+
+    function handleImageFiles(files) {
+        imagePreview.innerHTML = '';
+        Array.from(files).forEach((file, index) => {
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const div = document.createElement('div');
+                    div.className = 'relative';
+                    div.innerHTML = `
+                            <img src="${e.target.result}" class="w-full h-32 object-cover rounded-lg">
+                            <div class="absolute top-2 right-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs">
+                                ${index === 0 ? 'Primary' : `Image ${index + 1}`}
+                            </div>
+                        `;
+                    imagePreview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // 3D Model drag and drop
+    const modelDropArea = document.getElementById('modelDropArea');
+    const modelInput = document.getElementById('models');
+    const modelPreview = document.getElementById('modelPreview');
+
+    modelDropArea.addEventListener('click', () => modelInput.click());
+
+    modelDropArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        modelDropArea.classList.add('dragover');
+    });
+
+    modelDropArea.addEventListener('dragleave', () => {
+        modelDropArea.classList.remove('dragover');
+    });
+
+    modelDropArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        modelDropArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        handleModelFiles(files);
+    });
+
+    modelInput.addEventListener('change', (e) => {
+        handleModelFiles(e.target.files);
+    });
+
+    function handleModelFiles(files) {
+        modelPreview.innerHTML = '';
+        Array.from(files).forEach((file, index) => {
+            if (file.name.endsWith('.glb') || file.name.endsWith('.gltf')) {
+                const div = document.createElement('div');
+                div.className = 'flex items-center p-3 bg-purple-50 dark:bg-purple-900 rounded-lg';
+                div.innerHTML = `
+                        <svg class="w-8 h-8 text-purple-600 dark:text-purple-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                        </svg>
+                        <div>
+                            <div class="font-medium text-purple-900 dark:text-purple-100">${file.name}</div>
+                            <div class="text-sm text-purple-600 dark:text-purple-400">${(file.size / 1024 / 1024).toFixed(2)} MB</div>
+                        </div>
+                    `;
+                modelPreview.appendChild(div);
+            }
+        });
+    }
+
+    // Theme toggle functionality
+    function toggleTheme() {
+        fetch('/toggle-theme', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                document.documentElement.setAttribute('data-theme', data.theme);
+                if (data.theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize theme
+        const theme = document.documentElement.getAttribute('data-theme') || 'light';
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+
+        // Theme toggle button
+        const themeToggle = document.getElementById('themeToggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', toggleTheme);
+        }
+    });
+</script>
+</body>
+</html>

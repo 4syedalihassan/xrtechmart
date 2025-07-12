@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= theme || 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - AR Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- Three.js and WebXR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/webxr-polyfill@latest/build/webxr-polyfill.min.js"></script>
+
+    <style>
+        .ar-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000;
+        }
+
+        .ar-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1001;
+            pointer-events: none;
+        }
+
+        .ar-ui > * {
+            pointer-events: auto;
+        }
+
+        .glass-panel {
+            backdrop-filter: blur(20px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .ar-button {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .ar-button:hover {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.2));
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900 text-white overflow-hidden">
+<!-- Header -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-black bg-opacity-30 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <div class="flex items-center">
+                <a href="/" class="flex items-center text-white hover:text-blue-400 transition-colors">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Back to Store
+                </a>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <span class="text-lg font-bold text-green-400">📱 AR Experience</span>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <button id="arStartBtn" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    Start AR
+                </button>
+                <button id="arStopBtn" class="hidden px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    Stop AR
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div id="arContainer" class="relative w-full h-screen">
+    <!-- Welcome Screen -->
+    <div id="welcomeScreen" class="absolute inset-0 flex items-center justify-center">
+        <div class="text-center max-w-2xl mx-auto px-4">
+            <div class="mb-8">
+                <div class="text-6xl mb-4">📱</div>
+                <h1 class="text-4xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
+                    AR Product Preview
+                </h1>
+                <p class="text-xl text-gray-300 mb-8">
+                    See how products look in your real space. Place virtual items in your environment and examine them from every angle.
+                </p>
+            </div>
+
+            <!-- AR Support Check -->
+            <div id="arStatusPanel" class="mb-8 p-6 rounded-lg border border-gray-700 bg-black bg-opacity-30">
+                <div id="arSupported" class="hidden">
+                    <div class="flex items-center justify-center mb-4">
+                        <svg class="w-8 h-8 text-green-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="text-green-400 font-semibold">AR Ready!</span>
+                    </div>
+                    <p class="text-gray-300">Your device supports WebXR AR. Point your camera at a flat surface and tap "Start AR".</p>
+                </div>
+
+                <div id="arNotSupported" class="hidden">
+                    <div class="flex items-center justify-center mb-4">
+                        <svg class="w-8 h-8 text-yellow-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                        </svg>
+                        <span class="text-yellow-400 font-semibold">AR Not Available</span>
+                    </div>
+                    <p class="text-gray-300 mb-4">AR is not supported on this device, but you can still view our 3D product models!</p>
+                </div>
+
+                <div id="arLoading" class="hidden">
+                    <div class="flex items-center justify-center mb-4">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-400 mr-3"></div>
+                        <span class="text-green-400 font-semibold">Checking AR Support...</span>
+                    </div>
+                    <p class="text-gray-300">Please wait while we check your device capabilities.</p>
+                </div>
+            </div>
+
+            <!-- Product Selection -->
+            <div id="productSelection" class="mb-8">
+                <h3 class="text-lg font-semibold mb-4">Choose a Product to Preview</h3>
+                <div id="productGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button id="startArBtn" class="px-8 py-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        📱 Start AR Preview
+                    </button>
+                    <button id="view3dBtn" class="px-8 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold text-lg">
+                        🌟 View in 3D
+                    </button>
+                </div>
+
+                <div class="flex justify-center">
+                    <a href="/products" class="text-gray-400 hover:text-white transition-colors">
+                        ← back to products
+                    </a>
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="mt-12 text-left max-w-md mx-auto">
+                <h3 class="text-lg font-semibold mb-4 text-center">How to Use AR</h3>
+                <div class="space-y-3 text-sm text-gray-400">
+                    <div class="flex items-start">
+                        <span class="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">1</span>
+                        <span>Select a product you want to preview</span>
+                    </div>
+                    <div class="flex items-start">
+                        <span class="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">2</span>
+                        <span>Allow camera access when prompted</span>
+                    </div>
+                    <div class="flex items-start">
+                        <span class="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">3</span>
+                        <span>Point camera at a flat surface (table, floor)</span>
+                    </div>
+                    <div class="flex items-start">
+                        <span class="flex-shrink-0 w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center mr-3 text-xs font-bold">4</span>
+                        <span>Tap to place the product and explore!</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AR Scene Canvas -->
+    <canvas id="arCanvas" class="hidden ar-canvas"></canvas>
+
+    <!-- AR UI Overlay -->
+    <div id="arUI" class="ar-ui hidden">
+        <!-- AR Instructions -->
+        <div id="arInstructions" class="absolute top-20 left-4 right-4">
+            <div class="glass-panel rounded-lg p-4 max-w-sm mx-auto">
+                <p id="instructionText" class="text-center text-white font-medium">
+                    Point your camera at a flat surface and tap to place the product
+                </p>
+            </div>
+        </div>
+
+        <!-- AR Controls -->
+        <div id="arControls" class="absolute top-20 right-4">
+            <div class="space-y-2">
+                <button id="resetArBtn" class="ar-button w-12 h-12 rounded-full text-white hover:text-green-400 transition-colors">
+                    <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+                <button id="scaleBtn" class="ar-button w-12 h-12 rounded-full text-white hover:text-blue-400 transition-colors">
+                    <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                    </svg>
+                </button>
+                <button id="rotateBtn" class="ar-button w-12 h-12 rounded-full text-white hover:text-purple-400 transition-colors">
+                    <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Product Info Panel -->
+        <div id="arProductInfo" class="absolute bottom-4 left-4 right-4">
+            <div class="glass-panel rounded-lg p-4 max-w-md mx-auto" id="arProductPanel">
+                <div class="flex items-center space-x-4">
+                    <img id="arProductImage" src="" alt="" class="w-16 h-16 object-cover rounded-lg">
+                    <div class="flex-1">
+                        <h3 id="arProductName" class="text-lg font-semibold text-white"></h3>
+                        <p id="arProductPrice" class="text-xl font-bold text-green-400"></p>
+                    </div>
+                    <button id="addToCartAr" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include main JavaScript -->
+<script src="/js/main.js"></script>
+
+<!-- AR Experience JavaScript -->
+<script>
+    class ARExperience {
+        constructor() {
+            this.scene = null;
+            this.camera = null;
+            this.renderer = null;
+            this.arSession = null;
+            this.isARMode = false;
+            this.products = [];
+            this.selectedProduct = null;
+            this.placedObjects = [];
+            this.reticle = null;
+            this.hitTestSource = null;
+            this.hitTestSourceRequested = false;
+
+            this.init();
+        }
+
+        async init() {
+            await this.checkARSupport();
+            this.setupEventListeners();
+            await this.loadProducts();
+            this.populateProductGrid();
+        }
+
+        async checkARSupport() {
+            const arSupported = document.getElementById('arSupported');
+            const arNotSupported = document.getElementById('arNotSupported');
+            const arLoading = document.getElementById('arLoading');
+
+            // Show loading first
+            arLoading.classList.remove('hidden');
+
+            if (navigator.xr) {
+                try {
+                    const supported = await navigator.xr.isSessionSupported('immersive-ar');
+                    arLoading.classList.add('hidden');
+
+                    if (supported) {
+                        arSupported.classList.remove('hidden');
+                        arNotSupported.classList.add('hidden');
+                    } else {
+                        arSupported.classList.add('hidden');
+                        arNotSupported.classList.remove('hidden');
+                        document.getElementById('startArBtn').disabled = true;
+                    }
+                } catch (error) {
+                    console.error('AR support check failed:', error);
+                    arLoading.classList.add('hidden');
+                    arSupported.classList.add('hidden');
+                    arNotSupported.classList.remove('hidden');
+                    document.getElementById('startArBtn').disabled = true;
+                }
+            } else {
+                arLoading.classList.add('hidden');
+                arSupported.classList.add('hidden');
+                arNotSupported.classList.remove('hidden');
+                document.getElementById('startArBtn').disabled = true;
+            }
+        }
+
+        setupEventListeners() {
+            document.getElementById('startArBtn').addEventListener('click', () => this.startAR());
+            document.getElementById('view3dBtn').addEventListener('click', () => this.view3D());
+            document.getElementById('arStartBtn').addEventListener('click', () => this.startAR());
+            document.getElementById('arStopBtn').addEventListener('click', () => this.stopAR());
+            document.getElementById('resetArBtn').addEventListener('click', () => this.resetAR());
+
+            // Get product ID from URL if provided
+            const urlParams = new URLSearchParams(window.location.search);
+            const productId = urlParams.get('product');
+            if (productId) {
+                this.selectedProduct = productId;
+            }
+        }
+
+        async loadProducts() {
+            try {
+                const response = await fetch('/api/products?ar_ready=true&limit=20');
+                this.products = await response.json();
+            } catch (error) {
+                console.error('Failed to load products:', error);
+                this.products = this.getDemoProducts();
+            }
+        }
+
+        getDemoProducts() {
+            return [
+                {
+                    id: '1',
+                    name: 'Modern Chair',
+                    price: 89.99,
+                    description: 'Comfortable modern dining chair',
+                    image: '/images/chair.jpg',
+                    model_url: '/models/chair.glb'
+                },
+                {
+                    id: '2',
+                    name: 'Coffee Table',
+                    price: 199.99,
+                    description: 'Stylish wooden coffee table',
+                    image: '/images/table.jpg',
+                    model_url: '/models/table.glb'
+                },
+                {
+                    id: '3',
+                    name: 'Floor Lamp',
+                    price: 129.99,
+                    description: 'Modern LED floor lamp',
+                    image: '/images/lamp.jpg',
+                    model_url: '/models/lamp.glb'
+                },
+                {
+                    id: '4',
+                    name: 'Bookshelf',
+                    price: 299.99,
+                    description: 'Multi-tier wooden bookshelf',
+                    image: '/images/bookshelf.jpg',
+                    model_url: '/models/bookshelf.glb'
+                }
+            ];
+        }
+
+        populateProductGrid() {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+
+            this.products.slice(0, 8).forEach(product => {
+                const productCard = document.createElement('div');
+                productCard.className = 'bg-black bg-opacity-30 rounded-lg p-3 cursor-pointer hover:bg-opacity-50 transition-all border border-gray-600';
+                productCard.innerHTML = `
+                    <img src="${product.image}" alt="${product.name}" class="w-full h-20 object-cover rounded mb-2" onerror="this.src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect fill=\"%236b7280\" width=\"100\" height=\"100\"/><text y=\"50\" x=\"50\" text-anchor=\"middle\" dy=\".3em\" fill=\"white\" font-size=\"14\">No Image</text></svg>'">
+                    <h4 class="text-sm font-medium text-white truncate">${product.name}</h4>
+                    <p class="text-xs text-green-400">$${product.price}</p>
+                `;
+
+                productCard.addEventListener('click', () => {
+                    // Remove previous selection
+                    document.querySelectorAll('.product-selected').forEach(el => {
+                        el.classList.remove('product-selected', 'ring-2', 'ring-green-400');
+                    });
+
+                    // Select this product
+                    productCard.classList.add('product-selected', 'ring-2', 'ring-green-400');
+                    this.selectedProduct = product;
+
+                    // Enable AR button
+                    document.getElementById('startArBtn').disabled = false;
+
+                    // Update product info
+                    this.updateProductInfo(product);
+                });
+
+                grid.appendChild(productCard);
+            });
+
+            // Auto-select first product if none selected
+            if (this.products.length > 0 && !this.selectedProduct) {
+                grid.firstChild.click();
+            }
+        }
+
+        updateProductInfo(product) {
+            document.getElementById('arProductImage').src = product.image;
+            document.getElementById('arProductName').textContent = product.name;
+            document.getElementById('arProductPrice').textContent = `$${product.price}`;
+
+            // Add to cart functionality
+            document.getElementById('addToCartAr').onclick = () => {
+                this.addToCart(product.id);
+            };
+        }
+
+        async startAR() {
+            if (!this.selectedProduct) {
+                this.showNotification('Please select a product first', 'warning');
+                return;
+            }
+
+            try {
+                this.hideWelcomeScreen();
+                await this.initThreeJS();
+                await this.requestARSession();
+                this.showARUI();
+            } catch (error) {
+                console.error('Failed to start AR:', error);
+                this.showNotification('Failed to start AR session', 'error');
+                this.showWelcomeScreen();
+            }
+        }
+
+        async view3D() {
+            if (!this.selectedProduct) {
+                this.showNotification('Please select a product first', 'warning');
+                return;
+            }
+
+            this.hideWelcomeScreen();
+            await this.initThreeJS();
+            await this.create3DScene();
+            this.showARUI();
+        }
+
+        hideWelcomeScreen() {
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('arCanvas').classList.remove('hidden');
+        }
+
+        showWelcomeScreen() {
+            document.getElementById('welcomeScreen').classList.remove('hidden');
+            document.getElementById('arCanvas').classList.add('hidden');
+            document.getElementById('arUI').classList.add('hidden');
+        }
+
+        showARUI() {
+            document.getElementById('arUI').classList.remove('hidden');
+            document.getElementById('arStartBtn').classList.add('hidden');
+            document.getElementById('arStopBtn').classList.remove('hidden');
+        }
+
+        async initThreeJS() {
+            const canvas = document.getElementById('arCanvas');
+
+            // Scene
+            this.scene = new THREE.Scene();
+
+            // Camera
+            this.camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 20);
+
+            // Renderer
+            this.renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                antialias: true,
+                alpha: true
+            });
+            this.renderer.setPixelRatio(window.devicePixelRatio);
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.xr.enabled = true;
+
+            // Lighting
+            const light = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 1);
+            light.position.set(0.5, 1, 0.25);
+            this.scene.add(light);
+
+            // Start render loop
+            this.renderer.setAnimationLoop(() => this.render());
+
+            // Handle window resize
+            window.addEventListener('resize', () => this.onWindowResize());
+        }
+
+        async requestARSession() {
+            this.arSession = await navigator.xr.requestSession('immersive-ar', {
+                requiredFeatures: ['hit-test']
+            });
+
+            await this.renderer.xr.setSession(this.arSession);
+
+            this.arSession.addEventListener('end', () => {
+                this.arSession = null;
+                this.isARMode = false;
+                this.showWelcomeScreen();
+            });
+
+            this.isARMode = true;
+            this.createReticle();
+            this.setupHitTest();
+        }
+
+        createReticle() {
+            const geometry = new THREE.RingGeometry(0.15, 0.2, 32).rotateX(-Math.PI / 2);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x00ff00,
+                transparent: true,
+                opacity: 0.7
+            });
+
+            this.reticle = new THREE.Mesh(geometry, material);
+            this.reticle.matrixAutoUpdate = false;
+            this.reticle.visible = false;
+            this.scene.add(this.reticle);
+        }
+
+        async setupHitTest() {
+            this.arSession.requestReferenceSpace('viewer').then((referenceSpace) => {
+                this.arSession.requestHitTestSource({ space: referenceSpace }).then((source) => {
+                    this.hitTestSource = source;
+                });
+            });
+
+            // Add click/tap handler for object placement
+            this.renderer.domElement.addEventListener('click', (event) => {
+                if (this.reticle.visible) {
+                    this.placeObject();
+                }
+            });
+        }
+
+        placeObject() {
+            if (!this.selectedProduct) return;
+
+            // Create a simple geometric representation of the product
+            const geometry = this.getProductGeometry(this.selectedProduct);
+            const material = new THREE.MeshLambertMaterial({
+                color: Math.random() * 0xffffff
+            });
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.setFromMatrixPosition(this.reticle.matrix);
+            mesh.quaternion.setFromRotationMatrix(this.reticle.matrix);
+
+            this.scene.add(mesh);
+            this.placedObjects.push(mesh);
+
+            // Update instruction
+            document.getElementById('instructionText').textContent =
+                `${this.selectedProduct.name} placed! Tap elsewhere to place another.`;
+
+            this.showNotification('Product placed in AR!', 'success');
+        }
+
+        getProductGeometry(product) {
+            // Return different geometries based on product type
+            const productType = product.name.toLowerCase();
+
+            if (productType.includes('chair')) {
+                return new THREE.BoxGeometry(0.5, 0.8, 0.5);
+            } else if (productType.includes('table')) {
+                return new THREE.BoxGeometry(1.2, 0.1, 0.8);
+            } else if (productType.includes('lamp')) {
+                return new THREE.CylinderGeometry(0.1, 0.3, 1.5);
+            } else if (productType.includes('shelf')) {
+                return new THREE.BoxGeometry(1.0, 1.5, 0.3);
+            } else {
+                return new THREE.BoxGeometry(0.5, 0.5, 0.5);
+            }
+        }
+
+        async create3DScene() {
+            // Create a simple 3D scene for non-AR viewing
+            const geometry = this.getProductGeometry(this.selectedProduct);
+            const material = new THREE.MeshLambertMaterial({ color: 0x4ecdc4 });
+            const mesh = new THREE.Mesh(geometry, material);
+
+            mesh.position.set(0, 0, -2);
+            this.scene.add(mesh);
+
+            // Add rotation animation
+            const animate = () => {
+                mesh.rotation.y += 0.01;
+                requestAnimationFrame(animate);
+            };
+            animate();
+
+            // Hide AR-specific instructions
+            document.getElementById('arInstructions').classList.add('hidden');
+        }
+
+        resetAR() {
+            // Remove all placed objects
+            this.placedObjects.forEach(obj => {
+                this.scene.remove(obj);
+            });
+            this.placedObjects = [];
+
+            // Reset instruction
+            document.getElementById('instructionText').textContent =
+                'Point your camera at a flat surface and tap to place the product';
+
+            this.showNotification('AR scene reset', 'info');
+        }
+
+        async stopAR() {
+            if (this.arSession) {
+                await this.arSession.end();
+            }
+            this.showWelcomeScreen();
+        }
+
+        render() {
+            if (this.isARMode && this.hitTestSource) {
+                const frame = this.renderer.xr.getFrame();
+                const hitTestResults = frame.getHitTestResults(this.hitTestSource);
+
+                if (hitTestResults.length > 0) {
+                    const hit = hitTestResults[0];
+                    this.reticle.visible = true;
+                    this.reticle.matrix.fromArray(hit.getPose(this.renderer.xr.getReferenceSpace()).transform.matrix);
+                } else {
+                    this.reticle.visible = false;
+                }
+            }
+
+            this.renderer.render(this.scene, this.camera);
+        }
+
+        onWindowResize() {
+            this.camera.aspect = window.innerWidth / window.innerHeight;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        addToCart(productId) {
+            // Implement add to cart functionality
+            console.log('Adding product to cart:', productId);
+            this.showNotification('Product added to cart!', 'success');
+        }
+
+        showNotification(message, type = 'info') {
+            console.log(`${type.toUpperCase()}: ${message}`);
+            // You can implement a notification system here
+        }
+    }
+
+    // Initialize AR Experience when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+        new ARExperience();
+    });
+</script>
+</body>
+</html>

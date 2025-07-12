@@ -1,0 +1,124 @@
+{
+  "name": "xrtech-mart",
+  "version": "1.0.0",
+  "description": "Complete e-commerce platform with VR/AR capabilities built with Node.js, Express, and Supabase",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "dev:debug": "nodemon --inspect server.js",
+    "test": "jest --detectOpenHandles",
+    "test:watch": "jest --watch --detectOpenHandles",
+    "test:coverage": "jest --coverage --detectOpenHandles",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "build": "npm run lint && npm test",
+    "deploy:heroku": "git push heroku main",
+    "deploy:railway": "railway up",
+    "setup": "npm install && node setup.js",
+    "db:migrate": "node scripts/migrate.js",
+    "db:seed": "node scripts/seed.js",
+    "auth:init": "node scripts/init-auth.js",
+    "auth:create-admin": "node scripts/create-admin.js",
+    "auth:create-super-admin": "node scripts/create-super-admin.js",
+    "auth:reset-password": "node scripts/reset-admin-password.js",
+    "test:setup": "node scripts/test-setup.js",
+    "logs": "node scripts/logs.js",
+    "backup": "node scripts/backup.js",
+    "clean": "rimraf node_modules package-lock.json && npm install"
+  },
+  "keywords": [
+    "ecommerce",
+    "vr",
+    "ar",
+    "xr",
+    "shopping",
+    "nodejs",
+    "express",
+    "supabase",
+    "grocery",
+    "retail"
+  ],
+  "author": {
+    "name": "XRTech Mart Team",
+    "email": "contact@xrtechmart.com",
+    "url": "https://xrtechmart.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xrtechmart/xrtech-mart.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xrtechmart/xrtech-mart/issues"
+  },
+  "homepage": "https://xrtechmart.com",
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.50.2",
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.4",
+    "connect-flash": "^0.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-flash": "^0.0.2",
+    "express-rate-limit": "^7.5.1",
+    "express-session": "^1.18.1",
+    "express-validator": "^7.0.1",
+    "helmet": "^7.2.0",
+    "joi": "^17.11.0",
+    "jsonwebtoken": "^9.0.2",
+    "method-override": "^3.0.0",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.9.7",
+    "sharp": "^0.32.6",
+    "stripe": "^14.7.0",
+    "uuid": "^9.0.1",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.8.10",
+    "eslint": "^8.53.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-node": "^11.1.0",
+    "eslint-plugin-security": "^1.7.1",
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.10",
+    "prettier": "^3.0.3",
+    "rimraf": "^5.0.5",
+    "supabase": "^2.30.4",
+    "supertest": "^6.3.4"
+  },
+  "prettier": {
+    "semi": true,
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5",
+    "printWidth": 100
+  },
+  "nodemonConfig": {
+    "watch": [
+      "server.js",
+      "routes/",
+      "middleware/",
+      "config/",
+      "views/"
+    ],
+    "ext": "js,ejs",
+    "ignore": [
+      "node_modules/",
+      "public/",
+      "logs/",
+      "coverage/"
+    ],
+    "env": {
+      "NODE_ENV": "development"
+    }
+  }
+}

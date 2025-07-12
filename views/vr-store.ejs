@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= theme || 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - VR Store Experience</title>
+    
+    <!-- A-Frame WebXR Framework -->
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v6.1.1/dist/aframe-extras.min.js"></script>
+    <script src="https://unpkg.com/aframe-environment-component@1.3.0/dist/aframe-environment-component.min.js"></script>
+    <script src="https://unpkg.com/aframe-event-set-component@5.0.0/dist/aframe-event-set-component.min.js"></script>
+    <script src="https://unpkg.com/aframe-layout-component@5.3.0/dist/aframe-layout-component.min.js"></script>
+    <script src="https://unpkg.com/aframe-template-component@3.2.1/dist/aframe-template-component.min.js"></script>
+    <script src="https://unpkg.com/aframe-proxy-event-component@2.1.0/dist/aframe-proxy-event-component.min.js"></script>
+    
+    <!-- Physics Engine -->
+    <script src="https://unpkg.com/aframe-physics-system@4.0.1/dist/aframe-physics-system.min.js"></script>
+    <script src="https://unpkg.com/super-hands@3.0.3/dist/super-hands.min.js"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: #000;
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        #vrInterface {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        #vrInterface > * {
+            pointer-events: auto;
+        }
+        
+        .floating-panel {
+            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        
+        .product-info-panel {
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .product-info-panel.show {
+            transform: translateY(0);
+        }
+        
+        a-scene {
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        .vr-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            padding: 12px 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .vr-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .store-ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .cart-counter {
+            background: #ff4757;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- VR Interface Overlay -->
+    <div id="vrInterface">
+        <!-- Store UI Header -->
+        <div class="store-ui">
+            <div class="floating-panel px-4 py-2">
+                <a href="/" class="text-white hover:text-blue-400 transition-colors flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Exit VR Store
+                </a>
+            </div>
+            
+            <div class="floating-panel px-4 py-2">
+                <h1 class="text-xl font-bold">🥽 VR Store</h1>
+            </div>
+            
+            <div class="floating-panel px-4 py-2 flex items-center space-x-4">
+                <div class="relative">
+                    <button id="cartBtn" class="text-white hover:text-blue-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-1.1 5.4M7 13v8a2 2 0 002 2h6a2 2 0 002-2v-8m-9 0V9a2 2 0 012-2h6a2 2 0 012 2v4"></path>
+                        </svg>
+                    </button>
+                    <div id="cartCount" class="cart-counter absolute -top-2 -right-2 hidden">0</div>
+                </div>
+                <button id="helpBtn" class="text-white hover:text-blue-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Product Information Panel -->
+        <div id="productInfo" class="product-info-panel fixed bottom-0 left-0 right-0">
+            <div class="floating-panel m-4 p-6">
+                <div class="flex items-start space-x-4">
+                    <div id="productImage" class="w-20 h-20 bg-gray-700 rounded-lg flex-shrink-0">
+                        <img class="w-full h-full object-cover rounded-lg" alt="Product" />
+                    </div>
+                    <div class="flex-1">
+                        <h3 id="productName" class="text-xl font-bold mb-2">Product Name</h3>
+                        <p id="productPrice" class="text-2xl font-bold text-green-400 mb-2">$0.00</p>
+                        <p id="productDescription" class="text-gray-300 text-sm mb-4">Product description</p>
+                        <div class="flex space-x-3">
+                            <button id="addToCartBtn" class="vr-button flex-1">
+                                Add to Cart
+                            </button>
+                            <button id="viewDetailsBtn" class="px-4 py-2 bg-gray-600 rounded-lg hover:bg-gray-500 transition-colors">
+                                View Details
+                            </button>
+                            <button id="closeProductInfo" class="px-4 py-2 bg-red-600 rounded-lg hover:bg-red-500 transition-colors">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- VR Controls -->
+        <div id="vrControls" class="fixed top-20 right-4 space-y-2">
+            <div class="floating-panel p-3">
+                <div class="text-sm text-gray-300 mb-2">Controls:</div>
+                <div class="text-xs text-gray-400 space-y-1">
+                    <div>👀 Look around: Move head/mouse</div>
+                    <div>🚶 Move: WASD or teleport</div>
+                    <div>👆 Select: Click/trigger</div>
+                    <div>🛒 Cart: Top right icon</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Shopping Cart Panel -->
+        <div id="cartPanel" class="fixed right-0 top-0 h-full w-96 bg-black bg-opacity-90 transform translate-x-full transition-transform duration-300 z-20">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">Shopping Cart</h2>
+                    <button id="closeCart" class="text-gray-400 hover:text-white">✕</button>
+                </div>
+                <div id="cartItems" class="space-y-4 mb-6">
+                    <!-- Cart items will be dynamically added here -->
+                </div>
+                <div class="border-t border-gray-700 pt-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="font-bold">Total:</span>
+                        <span id="cartTotal" class="text-xl font-bold text-green-400">$0.00</span>
+                    </div>
+                    <button id="checkoutBtn" class="w-full vr-button">
+                        Proceed to Checkout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- A-Frame VR Scene -->
+    <a-scene
+        id="vrScene"
+        background="color: #e8f0f7; transparent: false"
+        embedded
+        style="height: 100vh; width: 100vw;"
+        vr-mode-ui="enabled: true"
+        device-orientation-permission-ui="enabled: false"
+        loading-screen="dotsColor: #2196F3; backgroundColor: #ffffff"
+        physics="driver: cannon; gravity: -9.8; iterations: 20; tolerance: 0.001; broadphase: naive; contactEquationStiffness: 1e9; contactEquationRelaxation: 3"
+        cannon="driver: cannon; gravity: 0 -9.8 0; iterations: 20; tolerance: 0.001; broadphase: naive; contactEquationStiffness: 1e9; contactEquationRelaxation: 3"
+        shadow="type: pcfsoft; autoUpdate: true"
+        light="defaultLightsEnabled: false"
+        fog="type: linear; color: #e8f0f7; near: 20; far: 35"
+        renderer="antialias: true; colorManagement: true; sortObjects: true; physicallyCorrectLights: true; gammaFactor: 2.2; gammaOutput: true"
+        webxr="requiredFeatures: hit-test,local-floor,hand-tracking; optionalFeatures: dom-overlay,unbounded">
+        
+        <!-- Assets -->
+        <a-assets>
+            <!-- Realistic Material Textures -->
+            <img id="marbleTexture" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0ibWFyYmxlIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj4KPHN0b3Agb2Zmc2V0PSIwJSIgc3R5bGU9InN0b3AtY29sb3I6I2ZmZmZmZjtzdG9wLW9wYWNpdHk6MSIgLz4KPHN0b3Agb2Zmc2V0PSIzMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmOGY5ZmE7c3RvcC1vcGFjaXR5OjEiIC8+CjxzdG9wIG9mZnNldD0iNzAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZjFmM2Y0O3N0b3Atb3BhY2l0eToxIiAvPgo8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNlOWVjZWY7c3RvcC1vcGFjaXR5OjEiIC8+CjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjbWFyYmxlKSIvPgo8L3N2Zz4=" crossorigin="anonymous"/>
+            <img id="woodTexture" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0id29vZCIgeDI9IjAlIiB5Mj0iMTAwJSI+CjxzdG9wIG9mZnNldD0iMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmN2Y3Zjc7c3RvcC1vcGFjaXR5OjEiIC8+CjxzdG9wIG9mZnNldD0iMjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZjJmMmYyO3N0b3Atb3BhY2l0eToxIiAvPgo8c3RvcCBvZmZzZXQ9IjUwJSIgc3R5bGU9InN0b3AtY29sb3I6I2VlZWVlZTtzdG9wLW9wYWNpdHk6MSIgLz4KPHN0b3Agb2Zmc2V0PSI4MCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNmMmYyZjI7c3RvcC1vcGFjaXR5OjEiIC8+CjxzdG9wIG9mZnNldD0iMTAwJSIgc3R5bGU9InN0b3AtY29sb3I6I2Y3ZjdmNztzdG9wLW9wYWNpdHk6MSIgLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0idXJsKCN3b29kKSIvPgo8L3N2Zz4=" crossorigin="anonymous"/>
+            <img id="metalTexture" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0ibWV0YWwiPgo8c3RvcCBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiNmZmZmZmY7c3RvcC1vcGFjaXR5OjEiLz4KPHN0b3Agb2Zmc2V0PSIwLjUiIHN0eWxlPSJzdG9wLWNvbG9yOiNlMGUwZTA7c3RvcC1vcGFjaXR5OjEiLz4KPHN0b3Agb2Zmc2V0PSIxIiBzdHlsZT0ic3RvcC1jb2xvcjojZDRkNGQ0O3N0b3Atb3BhY2l0eToxIi8+CjwvcmFkaWFsR3JhZGllbnQ+CjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9InVybCgjbWV0YWwpIi8+Cjwvc3ZnPg==" crossorigin="anonymous"/>
+            
+            <!-- Advanced Material Mixins -->
+            <a-mixin id="realistic-marble" 
+                material="color: #ffffff; src: #marbleTexture; metalness: 0.1; roughness: 0.15; envMap: #envMap; normalScale: 0.5 0.5; repeat: 4 4"
+                geometry="primitive: plane"
+                static-body
+                shadow="cast: true; receive: true">
+            </a-mixin>
+            
+            <a-mixin id="realistic-wood" 
+                material="color: #f8f9fa; src: #woodTexture; metalness: 0.0; roughness: 0.8; normalScale: 0.3 0.3; repeat: 2 2"
+                static-body
+                shadow="cast: true; receive: true">
+            </a-mixin>
+            
+            <a-mixin id="realistic-metal" 
+                material="color: #e0e0e0; src: #metalTexture; metalness: 0.9; roughness: 0.1; envMap: #envMap; normalScale: 0.2 0.2"
+                static-body
+                shadow="cast: true; receive: true">
+            </a-mixin>
+            
+            <a-mixin id="realistic-glass"
+                material="color: #e8f4fd; transparent: true; opacity: 0.2; metalness: 0.9; roughness: 0.05; envMap: #envMap; refractionRatio: 0.9"
+                static-body
+                shadow="cast: true; receive: true">
+            </a-mixin>
+            
+            <a-mixin id="advanced-clickable"
+                animation__mouseenter="property: scale; to: 1.02 1.02 1.02; startEvents: mouseenter; dur: 200; easing: easeInOutQuad"
+                animation__mouseleave="property: scale; to: 1 1 1; startEvents: mouseleave; dur: 200; easing: easeInOutQuad"
+                animation__click="property: scale; to: 0.98 0.98 0.98; startEvents: click; dur: 100; easing: easeInOutQuad"
+                class="grabbable hoverable clickable"
+                shadow="cast: true; receive: true">
+            </a-mixin>
+            
+            <!-- Environment Map for Realistic Reflections -->
+            <a-cubemap id="envMap">
+                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxyYWRpYWxHcmFkaWVudCBpZD0ic2t5Ij4KPHN0b3Agb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojODdDRUVCO3N0b3Atb3BhY2l0eToxIi8+CjxzdG9wIG9mZnNldD0iMSIgc3R5bGU9InN0b3AtY29sb3I6IzQ2ODJCNDtzdG9wLW9wYWNpdHk6MSIvPgo8L3JhZGlhbEdyYWRpZW50Pgo8L2RlZnM+CjxyZWN0IHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiBmaWxsPSJ1cmwoI3NreSIiLz4KPC9zdmc+"/>
+            </a-cubemap>
+            
+            <!-- Realistic Audio Assets -->
+            <audio id="ambientStore" src="data:audio/mpeg;base64,//uQZAAP+ACFlYABgAAANIAAAAT+ACFlYABgAAANIAAAAT+ACFlYABgAAANIAAAAT" preload="auto" loop></audio>
+            <audio id="footstepSound" src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjya3vLGdSUGKn/M8daLOQgXZbfq6Z9KEQ1Mp+HwulwfCTuU2e/MeSsFJnfH8N2PQAoUXrTp66hVFApGod/vwWwhBjqa3/LGdSUGKn/M8NWLOQgVZbbq6Z9NEA1Op+HwulwfCD2W2e/LeSsFJnfH8N2PQAoVXrTp7KhVFAlFndfqvmwhBjqa3/LGdSQGKn/M8NWLOQkVZbXq6Z9NEA1Op+HyulwfCDyV2e/MeSoEJnfH8N2PQQkUXrTp7KhWFAlFndfqvmsgBjya3/LGdCQGKn/N8NWLOAkVZbXq6Z9NFA1Np+HyulwfCDuU2e7MeSoEJXbH8N2PQQkTXrTp7KhWFAlEndfqwGwhBjya3/LGdCQGKn/N8NWLOAkUZbXq6J9NFA5Mp+HyulwfCDuT2e7MeSoEJXbH8N2PQQoTXrTp7KhWFAlEndfrwGsgBjya3/LGdCQGKn/N8NWKN" preload="auto"></audio>
+            
+            <!-- Product templates -->
+            <a-template id="product-template">
+                <a-entity class="product-item"
+                    geometry="primitive: box; width: 0.4; height: 0.4; depth: 0.4"
+                    material="color: ${color}; metalness: 0.1; roughness: 0.7"
+                    animation="property: rotation; to: 0 360 0; loop: true; dur: 10000"
+                    position="0 0.5 0"
+                    mixin="clickable"
+                    class="clickable"
+                    product-interaction>
+                </a-entity>
+            </a-template>
+        </a-assets>
+
+        <!-- Modern Store Interior -->
+        <a-entity id="store-interior">
+            <!-- Store Floor - Realistic marble with reflections -->
+            <a-plane 
+                position="0 0 0" 
+                rotation="-90 0 0" 
+                geometry="primitive: plane; width: 20; height: 20; segmentsWidth: 32; segmentsHeight: 32"
+                material="color: #ffffff; src: #marbleTexture; metalness: 0.05; roughness: 0.1; envMap: #envMap; repeat: 8 8; normalScale: 0.2 0.2"
+                static-body="shape: box"
+                shadow="receive: true"
+                id="store-floor">
+            </a-plane>
+            
+            <!-- Floor accent tiles -->
+            <a-entity id="floor-accents">
+                <a-plane 
+                    position="0 0.001 0" 
+                    rotation="-90 0 0" 
+                    geometry="primitive: plane; width: 0.2; height: 0.2"
+                    material="color: #d4d4d4; metalness: 0.3; roughness: 0.3"
+                    repeat="100 100">
+                </a-plane>
+            </a-entity>
+            
+            <!-- Ceiling - Modern acoustic panels -->
+            <a-plane 
+                position="0 4 0" 
+                rotation="90 0 0" 
+                geometry="primitive: plane; width: 20; height: 20; segmentsWidth: 16; segmentsHeight: 16"
+                material="color: #f8f9fa; src: #woodTexture; metalness: 0.02; roughness: 0.4; repeat: 4 4"
+                static-body="shape: box"
+                shadow="receive: true">
+            </a-plane>
+            
+            <!-- Ceiling grid pattern -->
+            <a-entity id="ceiling-grid">
+                <a-entity id="grid-lines"></a-entity>
+            </a-entity>
+            
+            <!-- Store Walls - Realistic textured walls -->
+            <a-entity id="store-walls">
+                <!-- North Wall -->
+                <a-plane 
+                    position="0 2 -10" 
+                    geometry="primitive: plane; width: 20; height: 4; segmentsWidth: 8; segmentsHeight: 4"
+                    material="color: #ffffff; src: #woodTexture; metalness: 0.02; roughness: 0.6; repeat: 6 2; normalScale: 0.1 0.1"
+                    static-body="shape: box"
+                    shadow="receive: true"
+                    store-physics class="wall">
+                </a-plane>
+                
+                <!-- North Wall decorative trim -->
+                <a-box 
+                    position="0 0.1 -9.95" 
+                    geometry="primitive: box; width: 20; height: 0.2; depth: 0.1"
+                    material="color: #e0e0e0; metalness: 0.4; roughness: 0.3">
+                </a-box>
+                <a-box 
+                    position="0 3.9 -9.95" 
+                    geometry="primitive: box; width: 20; height: 0.2; depth: 0.1"
+                    material="color: #e0e0e0; metalness: 0.4; roughness: 0.3">
+                </a-box>
+                
+                <!-- South Wall with Glass Entrance -->
+                <a-entity id="south-wall-with-entrance">
+                    <!-- Left Wall Section -->
+                    <a-plane 
+                        position="-6 2 10" 
+                        rotation="0 180 0"
+                        geometry="primitive: plane; width: 8; height: 4"
+                        material="color: #ffffff; metalness: 0.05; roughness: 0.4"
+                        static-body="shape: box"
+                        shadow="receive: true"
+                        store-physics class="wall">
+                    </a-plane>
+                    
+                    <!-- Right Wall Section -->
+                    <a-plane 
+                        position="6 2 10" 
+                        rotation="0 180 0"
+                        geometry="primitive: plane; width: 8; height: 4"
+                        material="color: #ffffff; metalness: 0.05; roughness: 0.4"
+                        static-body="shape: box"
+                        shadow="receive: true"
+                        store-physics class="wall">
+                    </a-plane>
+                    
+                    <!-- Realistic Glass Entrance -->
+                    <a-entity id="entrance" position="0 0 9.8">
+                        <!-- High-end Glass Doors with realistic reflections -->
+                        <a-plane 
+                            position="-1.5 2 0" 
+                            geometry="primitive: plane; width: 2.8; height: 3.5; segmentsWidth: 4; segmentsHeight: 4"
+                            material="color: #e8f4fd; transparent: true; opacity: 0.15; metalness: 0.95; roughness: 0.02; envMap: #envMap; refractionRatio: 0.92"
+                            static-body="shape: box"
+                            shadow="cast: true; receive: true">
+                        </a-plane>
+                        <a-plane 
+                            position="1.5 2 0" 
+                            geometry="primitive: plane; width: 2.8; height: 3.5; segmentsWidth: 4; segmentsHeight: 4"
+                            material="color: #e8f4fd; transparent: true; opacity: 0.15; metalness: 0.95; roughness: 0.02; envMap: #envMap; refractionRatio: 0.92"
+                            static-body="shape: box"
+                            shadow="cast: true; receive: true">
+                        </a-plane>
+                        
+                        <!-- Premium Door Frame -->
+                        <a-box 
+                            position="0 2 -0.05" 
+                            geometry="primitive: box; width: 4.2; height: 3.8; depth: 0.2"
+                            material="color: #2c3e50; src: #metalTexture; metalness: 0.8; roughness: 0.2; envMap: #envMap"
+                            static-body="shape: box"
+                            shadow="cast: true; receive: true">
+                        </a-box>
+                        
+                        <!-- Door handles -->
+                        <a-cylinder 
+                            position="-2.2 2 0.1" 
+                            geometry="radius: 0.05; height: 0.3"
+                            material="color: #d4af37; metalness: 0.9; roughness: 0.1; envMap: #envMap"
+                            rotation="0 0 90"
+                            shadow="cast: true">
+                        </a-cylinder>
+                        <a-cylinder 
+                            position="2.2 2 0.1" 
+                            geometry="radius: 0.05; height: 0.3"
+                            material="color: #d4af37; metalness: 0.9; roughness: 0.1; envMap: #envMap"
+                            rotation="0 0 90"
+                            shadow="cast: true">
+                        </a-cylinder>
+                        
+                        <!-- Welcome Mat -->
+                        <a-plane 
+                            position="0 0.01 0.5" 
+                            rotation="-90 0 0" 
+                            geometry="primitive: plane; width: 2.5; height: 1"
+                            material="color: #34495e; roughness: 0.9">
+                        </a-plane>
+                    </a-entity>
+                </a-entity>
+                
+                <!-- East Wall -->
+                <a-plane 
+                    position="10 2 0" 
+                    rotation="0 -90 0"
+                    geometry="primitive: plane; width: 20; height: 4"
+                    material="color: #ffffff; metalness: 0.05; roughness: 0.4"
+                    static-body="shape: box"
+                    shadow="receive: true"
+                    store-physics class="wall">
+                </a-plane>
+                
+                <!-- West Wall -->
+                <a-plane 
+                    position="-10 2 0" 
+                    rotation="0 90 0"
+                    geometry="primitive: plane; width: 20; height: 4"
+                    material="color: #ffffff; metalness: 0.05; roughness: 0.4"
+                    static-body="shape: box"
+                    shadow="receive: true"
+                    store-physics class="wall">
+                </a-plane>
+            </a-entity>
+        </a-entity>
+
+        <!-- Store Structure -->
+        <a-entity id="store-layout">
+            <!-- Central Information Kiosk -->
+            <a-entity id="info-kiosk" position="0 0 0">
+                <!-- Kiosk Base -->
+                <a-cylinder 
+                    position="0 0.5 0"
+                    radius="0.6" 
+                    height="1" 
+                    material="color: #ffffff; metalness: 0.2; roughness: 0.4"
+                    static-body="shape: cylinder"
+                    shadow="cast: true; receive: true">
+                </a-cylinder>
+                
+                <!-- Kiosk Screen -->
+                <a-plane
+                    position="0 1.5 0.5"
+                    geometry="primitive: plane; width: 1; height: 0.6"
+                    material="color: #1e3a8a; emissive: #1e40af; emissiveIntensity: 0.2"
+                    shadow="cast: true">
+                </a-plane>
+                
+                <!-- Welcome Text -->
+                <a-text value="Welcome to XRTech Mart" 
+                        position="0 1.6 0.51" 
+                        align="center" 
+                        color="#ffffff" 
+                        width="8"
+                        font="dejavu"></a-text>
+                <a-text value="Experience Shopping in VR" 
+                        position="0 1.3 0.51" 
+                        align="center" 
+                        color="#e2e8f0" 
+                        width="6"
+                        font="dejavu"></a-text>
+            </a-entity>
+            
+            <!-- Modern Shelving Units -->
+            <a-entity id="shelves">
+                <!-- This will be populated by the dynamic shelves system -->
+            </a-entity>
+            
+            <!-- Realistic Store Lighting System -->
+            <!-- Ambient light for global illumination -->
+            <a-light type="ambient" color="#f0f4f8" intensity="0.3"></a-light>
+            
+            <!-- Main sunlight (realistic daylight) -->
+            <a-light type="directional" 
+                position="12 15 8" 
+                color="#fffacd" 
+                intensity="1.8"
+                light="castShadow: true; shadowMapHeight: 4096; shadowMapWidth: 4096; shadowCameraLeft: -20; shadowCameraRight: 20; shadowCameraTop: 20; shadowCameraBottom: -20; shadowCameraNear: 0.1; shadowCameraFar: 50; shadowBias: -0.001">
+            </a-light>
+            
+            <!-- Secondary fill light -->
+            <a-light type="directional" 
+                position="-8 12 -6" 
+                color="#e6f3ff" 
+                intensity="0.6"
+                light="castShadow: false">
+            </a-light>
+            
+            <!-- Rim lighting for depth -->
+            <a-light type="directional" 
+                position="0 8 -15" 
+                color="#ffffff" 
+                intensity="0.4"
+                light="castShadow: false">
+            </a-light>
+            
+            <!-- Store Ceiling Lighting Grid -->
+            <a-entity id="ceiling-lights">
+                <!-- High-end LED Track Lighting System -->
+                <a-entity id="track-lighting-1" position="0 3.8 -5">
+                    <!-- Track rail -->
+                    <a-box geometry="primitive: box; width: 12; height: 0.08; depth: 0.25" 
+                           material="color: #2c3e50; src: #metalTexture; metalness: 0.9; roughness: 0.1; envMap: #envMap"
+                           shadow="cast: true"></a-box>
+                    
+                    <!-- LED spotlights with realistic properties and dynamic behavior -->
+                    <a-light type="spot" position="-4 -0.15 0" color="#ffffff" intensity="1.2" 
+                             light="castShadow: true; angle: 25; penumbra: 0.1; distance: 12; decay: 2; shadowMapHeight: 1024; shadowMapWidth: 1024"
+                             dynamic-lighting="flicker: true"></a-light>
+                    <a-light type="spot" position="-2 -0.15 0" color="#ffffff" intensity="1.2" 
+                             light="castShadow: true; angle: 25; penumbra: 0.1; distance: 12; decay: 2; shadowMapHeight: 1024; shadowMapWidth: 1024"
+                             dynamic-lighting="flicker: true"></a-light>
+                    <a-light type="spot" position="0 -0.15 0" color="#ffffff" intensity="1.2" 
+                             light="castShadow: true; angle: 25; penumbra: 0.1; distance: 12; decay: 2; shadowMapHeight: 1024; shadowMapWidth: 1024"
+                             dynamic-lighting="flicker: true"></a-light>
+                    <a-light type="spot" position="2 -0.15 0" color="#ffffff" intensity="1.2" 
+                             light="castShadow: true; angle: 25; penumbra: 0.1; distance: 12; decay: 2; shadowMapHeight: 1024; shadowMapWidth: 1024"
+                             dynamic-lighting="flicker: true"></a-light>
+                    <a-light type="spot" position="4 -0.15 0" color="#ffffff" intensity="1.2" 
+                             light="castShadow: true; angle: 25; penumbra: 0.1; distance: 12; decay: 2; shadowMapHeight: 1024; shadowMapWidth: 1024"
+                             dynamic-lighting="flicker: true"></a-light>
+                    
+                    <!-- LED fixture housings -->
+                    <a-cylinder position="-4 -0.1 0" geometry="radius: 0.08; height: 0.1" 
+                               material="color: #1a1a1a; metalness: 0.8; roughness: 0.2"></a-cylinder>
+                    <a-cylinder position="-2 -0.1 0" geometry="radius: 0.08; height: 0.1" 
+                               material="color: #1a1a1a; metalness: 0.8; roughness: 0.2"></a-cylinder>
+                    <a-cylinder position="0 -0.1 0" geometry="radius: 0.08; height: 0.1" 
+                               material="color: #1a1a1a; metalness: 0.8; roughness: 0.2"></a-cylinder>
+                    <a-cylinder position="2 -0.1 0" geometry="radius: 0.08; height: 0.1" 
+                               material="color: #1a1a1a; metalness: 0.8; roughness: 0.2"></a-cylinder>
+                    <a-cylinder position="4 -0.1 0" geometry="radius: 0.08; height: 0.1" 
+                               material="color: #1a1a1a; metalness: 0.8; roughness: 0.2"></a-cylinder>
+                </a-entity>
+                
+                <a-entity id="track-lighting-2" position="0 3.8 0">
+                    <a-box geometry="primitive: box; width: 12; height: 0.1; depth: 0.3" 
+                           material="color: #e0e0e0; metalness: 0.8; roughness: 0.2"></a-box>
+                    <a-light type="point" position="-4 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="-2 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="0 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="2 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="4 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                </a-entity>
+                
+                <a-entity id="track-lighting-3" position="0 3.8 5">
+                    <a-box geometry="primitive: box; width: 12; height: 0.1; depth: 0.3" 
+                           material="color: #e0e0e0; metalness: 0.8; roughness: 0.2"></a-box>
+                    <a-light type="point" position="-4 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="-2 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="0 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="2 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                    <a-light type="point" position="4 -0.2 0" color="#ffffff" intensity="0.6" light="castShadow: true; distance: 8"></a-light>
+                </a-entity>
+            </a-entity>
+            
+            <!-- Accent Lighting -->
+            <a-entity id="accent-lights">
+                <!-- Corner accent lights -->
+                <a-light type="point" position="-8 1.5 -8" color="#ffd700" intensity="0.3" light="distance: 5"></a-light>
+                <a-light type="point" position="8 1.5 -8" color="#ffd700" intensity="0.3" light="distance: 5"></a-light>
+                <a-light type="point" position="-8 1.5 8" color="#ffd700" intensity="0.3" light="distance: 5"></a-light>
+                <a-light type="point" position="8 1.5 8" color="#ffd700" intensity="0.3" light="distance: 5"></a-light>
+            </a-entity>
+        </a-entity>
+        
+        <!-- Modern Shopping Cart -->
+        <a-entity id="shopping-cart-physical" position="8 0.2 6">
+            <!-- Cart Base -->
+            <a-box 
+                position="0 0.5 0" 
+                geometry="width: 1; height: 0.8; depth: 1.5" 
+                material="color: #ffffff; metalness: 0.1; roughness: 0.3"
+                static-body="shape: box"
+                shadow="cast: true; receive: true">
+            </a-box>
+            
+            <!-- Cart Handle -->
+            <a-cylinder 
+                position="0 1.2 -0.7" 
+                geometry="radius: 0.025; height: 0.8" 
+                material="color: #e0e0e0; metalness: 0.7; roughness: 0.3"
+                static-body="shape: cylinder"
+                shadow="cast: true"
+                rotation="0 0 90">
+            </a-cylinder>
+            
+            <!-- Cart Wheels -->
+            <a-cylinder 
+                position="-0.4 0.15 0.6" 
+                geometry="radius: 0.12; height: 0.08" 
+                material="color: #f0f0f0; metalness: 0.3; roughness: 0.6"
+                static-body="shape: cylinder"
+                rotation="90 0 0"
+                shadow="cast: true">
+            </a-cylinder>
+            <a-cylinder 
+                position="0.4 0.15 0.6" 
+                geometry="radius: 0.12; height: 0.08" 
+                material="color: #f0f0f0; metalness: 0.3; roughness: 0.6"
+                static-body="shape: cylinder"
+                rotation="90 0 0"
+                shadow="cast: true">
+            </a-cylinder>
+            <a-cylinder 
+                position="-0.4 0.15 -0.6" 
+                geometry="radius: 0.12; height: 0.08" 
+                material="color: #f0f0f0; metalness: 0.3; roughness: 0.6"
+                static-body="shape: cylinder"
+                rotation="90 0 0"
+                shadow="cast: true">
+            </a-cylinder>
+            <a-cylinder 
+                position="0.4 0.15 -0.6" 
+                geometry="radius: 0.12; height: 0.08" 
+                material="color: #f0f0f0; metalness: 0.3; roughness: 0.6"
+                static-body="shape: cylinder"
+                rotation="90 0 0"
+                shadow="cast: true">
+            </a-cylinder>
+            
+            <!-- Cart Zone for Physics Detection -->
+            <a-box 
+                position="0 0.9 0" 
+                geometry="width: 0.9; height: 0.1; depth: 1.4" 
+                material="color: #2196F3; opacity: 0.2; transparent: true"
+                shopping-cart-zone
+                static-body="shape: box"
+                visible="false">
+            </a-box>
+            
+            <!-- Cart Sign -->
+            <a-entity position="0 1.3 0">
+                <!-- Sign background -->
+                <a-plane 
+                    geometry="primitive: plane; width: 1.2; height: 0.25"
+                    material="color: #1e40af; metalness: 0.2; roughness: 0.4"
+                    shadow="cast: true">
+                </a-plane>
+                <!-- Sign text -->
+                <a-text 
+                    value="🛒 SHOPPING CART" 
+                    position="0 0 0.01" 
+                    align="center" 
+                    color="#ffffff" 
+                    width="6"
+                    font="dejavu">
+                </a-text>
+            </a-entity>
+        </a-entity>
+
+        <!-- Player with realistic movement -->
+        <a-entity id="player" 
+            movement-controls="constrainToNavMesh: false; speed: 0.06"
+            kinematic-body="mass: 75"
+            realistic-movement
+            position="0 1.8 8">
+            
+            <!-- Camera with look controls -->
+            <a-camera 
+                id="camera"
+                look-controls="pointerLockEnabled: false; reverseMouseDrag: false"
+                wasd-controls="enabled: true; acceleration: 15; fly: false"
+                camera="near: 0.1; far: 1000"
+                cursor="rayOrigin: mouse; fuseTimeout: 1500"
+                raycaster="objects: .clickable; far: 20; interval: 100"
+                super-hands="colliderEvent: raycaster-intersection; 
+                           colliderEventProperty: els; 
+                           colliderEndEvent: raycaster-intersection-cleared; 
+                           colliderEndEventProperty: clearedEls">
+                
+                <!-- VR Controllers with Physics -->
+                <a-entity id="leftHand" 
+                    hand-controls="hand: left; handModelStyle: lowPoly; color: #ffcccc"
+                    teleport-controls="button: trigger; collisionEntities: #store-floor, .shelf, .wall; cameraRig: #player; teleportOrigin: #camera"
+                    super-hands="colliderEvent: raycaster-intersection; 
+                               colliderEventProperty: els; 
+                               colliderEndEvent: raycaster-intersection-cleared; 
+                               colliderEndEventProperty: clearedEls"
+                    sphere-collider="objects: .grabbable"
+                    grab>
+                </a-entity>
+                
+                <a-entity id="rightHand" 
+                    hand-controls="hand: right; handModelStyle: lowPoly; color: #ccccff"
+                    laser-controls="hand: right"
+                    raycaster="objects: .clickable; far: 20"
+                    super-hands="colliderEvent: raycaster-intersection; 
+                               colliderEventProperty: els; 
+                               colliderEndEvent: raycaster-intersection-cleared; 
+                               colliderEndEventProperty: clearedEls"
+                    sphere-collider="objects: .grabbable"
+                    grab>
+                </a-entity>
+                
+                <!-- Crosshair cursor for desktop -->
+                <a-entity cursor="rayOrigin: mouse"
+                    position="0 0 -1"
+                    geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+                    material="color: white; shader: flat"
+                    animation__click="property: scale; startEvents: click; from: 0.1 0.1 0.1; to: 1 1 1; dur: 150">
+                </a-entity>
+            </a-camera>
+        </a-entity>
+
+        <!-- Realistic Store Ambiance -->
+        <a-entity id="soundEffects">
+            <!-- Ambient store sounds -->
+            <a-sound id="ambientStore" src="#ambientStore" autoplay="true" loop="true" volume="0.08" 
+                     position="0 2 0" distance="20"></a-sound>
+            
+            <!-- Interaction sounds -->
+            <a-sound id="clickSound" src="url(data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjya3vLGdSUGKn/M8daLOQgXZbfq6Z9KEQ1Mp+HwulwfCTuU2e/MeSsFJnfH8N2PQAoUXrTp66hVFApGod/vwWwhBjqa3/LGdSUGKn/M8NWLOQgVZbbq6Z9NEA1Op+HwulwfCD2W2e/LeSsFJnfH8N2PQAoVXrTp7KhVFAlFndfqvmwhBjqa3/LGdSQGKn/M8NWLOQkVZbXq6Z9NEA1Op+HyulwfCDyV2e/MeSoEJnfH8N2PQQkUXrTp7KhWFAlFndfqvmsgBjya3/LGdCQGKn/N8NWLOAkVZbXq6Z9NFA1Np+HyulwfCDuU2e7MeSoEJXbH8N2PQQkTXrTp7KhWFAlEndfqwGwhBjya3/LGdCQGKn/N8NWLOAkUZbXq6J9NFA5Mp+HyulwfCDuT2e7MeSoEJXbH8N2PQQoTXrTp7KhWFAlEndfrwGsgBjya3/LGdCQGKn/N8NWKN))" autoplay="false" volume="0.3"></a-sound>
+            
+            <!-- Footstep sounds -->
+            <a-sound id="footstepSound" src="#footstepSound" autoplay="false" volume="0.2"></a-sound>
+            
+            <!-- Environmental atmosphere -->
+            <a-entity id="entrance-ambiance" position="0 1 8" 
+                      sound="src: url(data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUF); autoplay: true; loop: true; volume: 0.05; positional: true; maxDistance: 5; refDistance: 1"></a-entity>
+            
+            <!-- Subtle HVAC ambiance -->
+            <a-entity id="hvac-sounds" position="0 3.5 0" 
+                      sound="src: url(data:audio/wav;base64,//uQZAAP+ACFlYABgAAANIAAAAT+ACFlYABgAAANIAAAAT+ACFlYABgAAANIAAAAT); autoplay: true; loop: true; volume: 0.02; positional: false"></a-entity>
+        </a-entity>
+    </a-scene>
+
+    <!-- VR Store JavaScript -->
+    <script>
+        // Advanced A-Frame components for realistic VR Store
+        
+        // Realistic movement with footsteps
+        AFRAME.registerComponent('realistic-movement', {
+            init: function () {
+                this.lastPosition = this.el.getAttribute('position');
+                this.footstepTimer = 0;
+                this.footstepInterval = 500; // milliseconds between footsteps
+                this.isMoving = false;
+                
+                this.el.addEventListener('componentchanged', (e) => {
+                    if (e.detail.name === 'position') {
+                        this.checkMovement(e.detail.newData, e.detail.oldData);
+                    }
+                });
+            },
+            
+            tick: function (time, timeDelta) {
+                if (this.isMoving) {
+                    this.footstepTimer += timeDelta;
+                    if (this.footstepTimer >= this.footstepInterval) {
+                        this.playFootstep();
+                        this.footstepTimer = 0;
+                    }
+                }
+            },
+            
+            checkMovement: function (newPos, oldPos) {
+                const threshold = 0.01;
+                const moved = Math.abs(newPos.x - oldPos.x) > threshold || 
+                             Math.abs(newPos.z - oldPos.z) > threshold;
+                
+                this.isMoving = moved;
+                if (!moved) {
+                    this.footstepTimer = 0;
+                }
+            },
+            
+            playFootstep: function () {
+                const footstepSound = document.querySelector('#footstepSound');
+                if (footstepSound && footstepSound.components.sound) {
+                    footstepSound.components.sound.playSound();
+                }
+            }
+        });
+        
+        // Enhanced lighting component
+        AFRAME.registerComponent('dynamic-lighting', {
+            init: function () {
+                this.lightIntensity = parseFloat(this.el.getAttribute('light').intensity) || 1.0;
+                this.flickerEnabled = this.data.flicker || false;
+                this.warmup = true;
+                this.warmupTime = 2000; // 2 seconds
+                this.startTime = Date.now();
+            },
+            
+            tick: function () {
+                const now = Date.now();
+                const elapsed = now - this.startTime;
+                
+                // Realistic LED warmup
+                if (this.warmup && elapsed < this.warmupTime) {
+                    const warmupProgress = elapsed / this.warmupTime;
+                    const currentIntensity = this.lightIntensity * Math.pow(warmupProgress, 0.5);
+                    this.el.setAttribute('light', 'intensity', currentIntensity);
+                } else {
+                    this.warmup = false;
+                    // Subtle flickering for realism
+                    if (this.flickerEnabled && Math.random() < 0.001) {
+                        const flicker = 0.9 + Math.random() * 0.2;
+                        this.el.setAttribute('light', 'intensity', this.lightIntensity * flicker);
+                        setTimeout(() => {
+                            this.el.setAttribute('light', 'intensity', this.lightIntensity);
+                        }, 50);
+                    }
+                }
+            }
+        });
+        
+        AFRAME.registerComponent('product-interaction', {
+            init: function () {
+                this.el.addEventListener('click', () => {
+                    this.showProductInfo();
+                    this.playClickSound();
+                });
+                
+                this.el.addEventListener('mouseenter', () => {
+                    this.el.setAttribute('material', 'emissive', '#111');
+                });
+                
+                this.el.addEventListener('mouseleave', () => {
+                    this.el.setAttribute('material', 'emissive', '#000');
+                });
+                
+                // Physics interaction events
+                this.el.addEventListener('grabbed', () => {
+                    this.onGrabbed();
+                });
+                
+                this.el.addEventListener('released', () => {
+                    this.onReleased();
+                });
+            },
+            
+            showProductInfo: function() {
+                const productData = this.el.getAttribute('data-product');
+                if (productData) {
+                    VRStoreManager.showProductInfo(JSON.parse(productData));
+                }
+            },
+            
+            playClickSound: function() {
+                const sound = document.querySelector('#clickSound');
+                if (sound) {
+                    sound.components.sound.playSound();
+                }
+            },
+            
+            onGrabbed: function() {
+                // Highlight when grabbed
+                this.el.setAttribute('material', 'emissive', '#333');
+                this.el.setAttribute('animation__grab', 'property: scale; to: 1.2 1.2 1.2; dur: 200');
+                console.log('Product grabbed!');
+            },
+            
+            onReleased: function() {
+                // Remove highlight when released
+                this.el.setAttribute('material', 'emissive', '#000');
+                this.el.setAttribute('animation__release', 'property: scale; to: 1 1 1; dur: 200');
+                console.log('Product released!');
+            }
+        });
+        
+        // Physics-based shopping cart
+        AFRAME.registerComponent('shopping-cart-zone', {
+            init: function() {
+                this.el.addEventListener('collisionstart', (e) => {
+                    const otherEl = e.detail.targetEl;
+                    if (otherEl.classList.contains('product-item')) {
+                        this.addProductToCart(otherEl);
+                    }
+                });
+            },
+            
+            addProductToCart: function(productEl) {
+                const productData = productEl.getAttribute('data-product');
+                if (productData && window.vrStoreManager) {
+                    const product = JSON.parse(productData);
+                    window.vrStoreManager.addProductToCartFromPhysics(product, productEl);
+                }
+            }
+        });
+        
+        // Realistic store physics
+        AFRAME.registerComponent('store-physics', {
+            init: function() {
+                // Add collision sounds
+                this.el.addEventListener('collisionstart', () => {
+                    this.playCollisionSound();
+                });
+            },
+            
+            playCollisionSound: function() {
+                // Play a subtle collision sound
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBjya3vLGdSUGKn/M8daLOQgXZbfq6Z9KEQ1Mp+HwulwfCTuU2e/MeSsFJnfH8N2PQAoUXrTp66hVFApGod/vwWwhBjqa3/LGdSUGKn/M8NWLOQgVZbbq6Z9NEA1Op+HwulwfCD2W2e/LeSsFJnfH8N2PQAoVXrTp7KhVFAlFndfqvmwhBjqa3/LGdSQGKn/M8NWLOQkVZbXq6Z9NEA1Op+HyulwfCDyV2e/MeSoEJnfH8N2PQQkUXrTp7KhWFAlFndfqvmsgBjya3/LGdCQGKn/N8NWLOAkVZbXq6Z9NFA1Np+HyulwfCDuU2e7MeSoEJXbH8N2PQQkTXrTp7KhWFAlEndfqwGwhBjya3/LGdCQGKn/N8NWLOAkUZbXq6J9NFA5Mp+HyulwfCDuT2e7MeSoEJXbH8N2PQQoTXrTp7KhWFAlEndfrwGsgBjya3/LGdCQGKn/N8NWKN');
+                audio.volume = 0.1;
+                audio.play().catch(() => {}); // Ignore audio play errors
+            }
+        });
+
+        // VR Store Manager
+        class VRStoreManager {
+            constructor() {
+                this.cart = [];
+                this.products = [];
+                this.isProductInfoVisible = false;
+                this.currentProduct = null;
+                
+                this.init();
+            }
+            
+            async init() {
+                await this.loadProducts();
+                this.storeLayout = await this.loadStoreLayout();
+                this.setupEventListeners();
+                this.setupVRScene();
+                await this.createDynamicShelves();
+                this.populateStore();
+            }
+            
+            async loadProducts() {
+                try {
+                    const response = await fetch('/api/products');
+                    const data = await response.json();
+                    this.products = Array.isArray(data) ? data : data.products || [];
+                    console.log('Loaded products:', this.products.length);
+                } catch (error) {
+                    console.error('Failed to load products:', error);
+                    this.products = this.getDemoProducts();
+                }
+            }
+            
+            async loadStoreLayout() {
+                try {
+                    const response = await fetch('/admin/vr-store/layout');
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.layout_data && data.layout_data.shelves) {
+                            this.customLayout = data.layout_data.shelves;
+                            console.log('Loaded custom layout:', this.customLayout.length, 'shelves');
+                            return this.customLayout;
+                        } else if (data.shelves) {
+                            this.customLayout = data.shelves;
+                            console.log('Loaded custom layout:', this.customLayout.length, 'shelves');
+                            return this.customLayout;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Failed to load store layout:', error);
+                }
+                
+                // Return default layout if loading fails
+                return this.getDefaultLayout();
+            }
+            
+            getDefaultLayout() {
+                return [
+                    {
+                        type: 'standard',
+                        size: 'medium',
+                        x: 0,
+                        z: -6,
+                        rotation: 0,
+                        category: 'electronics',
+                        name: 'Electronics',
+                        maxProducts: 6
+                    },
+                    {
+                        type: 'standard',
+                        size: 'medium',
+                        x: 4.5,
+                        z: -4,
+                        rotation: 45,
+                        category: 'home-living',
+                        name: 'Home & Living',
+                        maxProducts: 6
+                    },
+                    {
+                        type: 'standard',
+                        size: 'medium',
+                        x: 4.5,
+                        z: 4,
+                        rotation: -45,
+                        category: 'dairy',
+                        name: 'Dairy',
+                        maxProducts: 6
+                    },
+                    {
+                        type: 'standard',
+                        size: 'medium',
+                        x: -4.5,
+                        z: 4,
+                        rotation: -135,
+                        category: 'featured',
+                        name: 'Featured',
+                        maxProducts: 6
+                    },
+                    {
+                        type: 'standard',
+                        size: 'medium',
+                        x: -4.5,
+                        z: -4,
+                        rotation: 135,
+                        category: 'new',
+                        name: 'New Arrivals',
+                        maxProducts: 6
+                    }
+                ];
+            }
+            
+            getDemoProducts() {
+                return [
+                    {
+                        id: '1',
+                        name: 'VR Gaming Headset Pro',
+                        price: 599.99,
+                        description: 'Professional VR headset with 4K display and spatial audio for immersive gaming experiences.',
+                        category: 'electronics',
+                        images: ['/images/vr-headset.jpg'],
+                        featured: true
+                    },
+                    {
+                        id: '2',
+                        name: 'AR Smart Glasses',
+                        price: 899.99,
+                        description: 'Lightweight AR glasses with real-time overlay capabilities for everyday use.',
+                        category: 'electronics',
+                        images: ['/images/ar-glasses.jpg'],
+                        featured: true
+                    },
+                    {
+                        id: '3',
+                        name: 'Smart Home Hub',
+                        price: 199.99,
+                        description: 'Control all your smart home devices with voice commands and AR visualization.',
+                        category: 'home-living',
+                        images: ['/images/smart-hub.jpg']
+                    },
+                    {
+                        id: '4',
+                        name: 'Organic Milk 1L',
+                        price: 4.99,
+                        description: 'Fresh organic milk from local farms, rich in nutrients.',
+                        category: 'dairy',
+                        images: ['/images/milk.jpg']
+                    }
+                ];
+            }
+            
+            setupEventListeners() {
+                document.getElementById('cartBtn').addEventListener('click', () => this.toggleCart());
+                document.getElementById('closeCart').addEventListener('click', () => this.closeCart());
+                document.getElementById('addToCartBtn').addEventListener('click', () => this.addToCart());
+                document.getElementById('closeProductInfo').addEventListener('click', () => this.hideProductInfo());
+                document.getElementById('checkoutBtn').addEventListener('click', () => this.checkout());
+                document.getElementById('viewDetailsBtn').addEventListener('click', () => this.viewProductDetails());
+            }
+            
+            setupVRScene() {
+                const scene = document.querySelector('#vrScene');
+                scene.addEventListener('loaded', () => {
+                    console.log('VR Scene loaded');
+                });
+            }
+            
+            async createDynamicShelves() {
+                const shelvesContainer = document.querySelector('#shelves');
+                if (!shelvesContainer) return;
+                
+                // Clear existing static shelves
+                shelvesContainer.innerHTML = '';
+                
+                // Create shelves based on custom layout
+                this.storeLayout.forEach((shelfData, index) => {
+                    const shelfEntity = document.createElement('a-entity');
+                    shelfEntity.setAttribute('position', `${shelfData.x / 40} 0 ${shelfData.z / 40}`); // Convert from canvas pixels to VR units
+                    shelfEntity.setAttribute('rotation', `0 ${shelfData.rotation} 0`);
+                    
+                    // Get shelf dimensions
+                    const dimensions = this.getShelfDimensions(shelfData.size);
+                    
+                    // Create modern shelf structure
+                    this.createModernShelf(shelfEntity, dimensions, shelfData);
+                    
+                    // Create shelf label/sign
+                    const shelfSign = document.createElement('a-entity');
+                    shelfSign.setAttribute('position', `0 ${dimensions.height + 0.3} ${dimensions.depth / 2 + 0.1}`);
+                    
+                    // Sign background
+                    const signBg = document.createElement('a-plane');
+                    signBg.setAttribute('geometry', 'primitive: plane; width: 1.5; height: 0.3');
+                    signBg.setAttribute('material', 'color: #1e40af; metalness: 0.2; roughness: 0.4');
+                    signBg.setAttribute('shadow', 'cast: true');
+                    shelfSign.appendChild(signBg);
+                    
+                    // Sign text
+                    const signText = document.createElement('a-text');
+                    signText.setAttribute('value', shelfData.name.toUpperCase());
+                    signText.setAttribute('position', '0 0 0.01');
+                    signText.setAttribute('align', 'center');
+                    signText.setAttribute('color', '#ffffff');
+                    signText.setAttribute('width', '8');
+                    signText.setAttribute('font', 'dejavu');
+                    shelfSign.appendChild(signText);
+                    
+                    shelfEntity.appendChild(shelfSign);
+                    
+                    // Create product shelf container
+                    const productShelf = document.createElement('a-entity');
+                    productShelf.setAttribute('id', `shelf-${shelfData.category}`);
+                    productShelf.setAttribute('class', 'product-shelf');
+                    productShelf.setAttribute('data-category', shelfData.category);
+                    productShelf.setAttribute('position', `0 ${dimensions.height / 2 + 0.2} 0`);
+                    productShelf.setAttribute('data-max-products', shelfData.maxProducts);
+                    shelfEntity.appendChild(productShelf);
+                    
+                    shelvesContainer.appendChild(shelfEntity);
+                });
+                
+                console.log(`Created ${this.storeLayout.length} beautiful modern shelves`);
+            }
+            
+            createModernShelf(shelfEntity, dimensions, shelfData) {
+                const { width, height, depth } = dimensions;
+                
+                // Main shelf structure
+                const shelfFrame = document.createElement('a-entity');
+                
+                // Bottom shelf with realistic wood texture
+                const bottomShelf = document.createElement('a-box');
+                bottomShelf.setAttribute('geometry', `primitive: box; width: ${width}; height: 0.05; depth: ${depth}; segmentsWidth: 4; segmentsHeight: 1; segmentsDepth: 2`);
+                bottomShelf.setAttribute('material', 'color: #f8f9fa; src: #woodTexture; metalness: 0.0; roughness: 0.7; normalScale: 0.2 0.2; repeat: 2 1');
+                bottomShelf.setAttribute('position', `0 0.025 0`);
+                bottomShelf.setAttribute('static-body', 'shape: box');
+                bottomShelf.setAttribute('shadow', 'cast: true; receive: true');
+                bottomShelf.setAttribute('store-physics', '');
+                bottomShelf.setAttribute('class', 'shelf');
+                shelfFrame.appendChild(bottomShelf);
+                
+                // Middle shelf with realistic wood texture
+                const middleShelf = document.createElement('a-box');
+                middleShelf.setAttribute('geometry', `primitive: box; width: ${width}; height: 0.05; depth: ${depth}; segmentsWidth: 4; segmentsHeight: 1; segmentsDepth: 2`);
+                middleShelf.setAttribute('material', 'color: #f8f9fa; src: #woodTexture; metalness: 0.0; roughness: 0.7; normalScale: 0.2 0.2; repeat: 2 1');
+                middleShelf.setAttribute('position', `0 ${height / 2} 0`);
+                middleShelf.setAttribute('static-body', 'shape: box');
+                middleShelf.setAttribute('shadow', 'cast: true; receive: true');
+                middleShelf.setAttribute('store-physics', '');
+                middleShelf.setAttribute('class', 'shelf');
+                shelfFrame.appendChild(middleShelf);
+                
+                // Top shelf with realistic wood texture
+                const topShelf = document.createElement('a-box');
+                topShelf.setAttribute('geometry', `primitive: box; width: ${width}; height: 0.05; depth: ${depth}; segmentsWidth: 4; segmentsHeight: 1; segmentsDepth: 2`);
+                topShelf.setAttribute('material', 'color: #f8f9fa; src: #woodTexture; metalness: 0.0; roughness: 0.7; normalScale: 0.2 0.2; repeat: 2 1');
+                topShelf.setAttribute('position', `0 ${height - 0.025} 0`);
+                topShelf.setAttribute('static-body', 'shape: box');
+                topShelf.setAttribute('shadow', 'cast: true; receive: true');
+                topShelf.setAttribute('store-physics', '');
+                topShelf.setAttribute('class', 'shelf');
+                shelfFrame.appendChild(topShelf);
+                
+                // Left side panel with metal frame
+                const leftSide = document.createElement('a-box');
+                leftSide.setAttribute('geometry', `primitive: box; width: 0.05; height: ${height}; depth: ${depth}; segmentsWidth: 1; segmentsHeight: 4; segmentsDepth: 2`);
+                leftSide.setAttribute('material', 'color: #e0e0e0; src: #metalTexture; metalness: 0.7; roughness: 0.2; envMap: #envMap; normalScale: 0.1 0.1');
+                leftSide.setAttribute('position', `${-width / 2 + 0.025} ${height / 2} 0`);
+                leftSide.setAttribute('static-body', 'shape: box');
+                leftSide.setAttribute('shadow', 'cast: true; receive: true');
+                shelfFrame.appendChild(leftSide);
+                
+                // Right side panel with metal frame
+                const rightSide = document.createElement('a-box');
+                rightSide.setAttribute('geometry', `primitive: box; width: 0.05; height: ${height}; depth: ${depth}; segmentsWidth: 1; segmentsHeight: 4; segmentsDepth: 2`);
+                rightSide.setAttribute('material', 'color: #e0e0e0; src: #metalTexture; metalness: 0.7; roughness: 0.2; envMap: #envMap; normalScale: 0.1 0.1');
+                rightSide.setAttribute('position', `${width / 2 - 0.025} ${height / 2} 0`);
+                rightSide.setAttribute('static-body', 'shape: box');
+                rightSide.setAttribute('shadow', 'cast: true; receive: true');
+                shelfFrame.appendChild(rightSide);
+                
+                // Back panel with textured finish
+                const backPanel = document.createElement('a-box');
+                backPanel.setAttribute('geometry', `primitive: box; width: ${width}; height: ${height}; depth: 0.05; segmentsWidth: 4; segmentsHeight: 4; segmentsDepth: 1`);
+                backPanel.setAttribute('material', 'color: #f5f5f5; src: #woodTexture; metalness: 0.02; roughness: 0.6; normalScale: 0.15 0.15; repeat: 2 2');
+                backPanel.setAttribute('position', `0 ${height / 2} ${-depth / 2 + 0.025}`);
+                backPanel.setAttribute('static-body', 'shape: box');
+                backPanel.setAttribute('shadow', 'cast: true; receive: true');
+                shelfFrame.appendChild(backPanel);
+                
+                // Under-shelf LED strip lighting
+                const ledStrip = document.createElement('a-box');
+                ledStrip.setAttribute('geometry', `primitive: box; width: ${width - 0.2}; height: 0.02; depth: 0.05`);
+                ledStrip.setAttribute('material', 'color: #ffffff; emissive: #ffffff; emissiveIntensity: 0.2');
+                ledStrip.setAttribute('position', `0 ${height / 2 - 0.1} ${depth / 2 - 0.05}`);
+                shelfFrame.appendChild(ledStrip);
+                
+                // LED light effect
+                const ledLight = document.createElement('a-light');
+                ledLight.setAttribute('type', 'point');
+                ledLight.setAttribute('position', `0 ${height / 2 - 0.05} ${depth / 2}`);
+                ledLight.setAttribute('color', '#ffffff');
+                ledLight.setAttribute('intensity', '0.3');
+                ledLight.setAttribute('distance', '3');
+                shelfFrame.appendChild(ledLight);
+                
+                shelfEntity.appendChild(shelfFrame);
+            }
+            
+            getShelfDimensions(size) {
+                const dimensions = {
+                    small: { width: 1, height: 2, depth: 0.5 },
+                    medium: { width: 2, height: 2, depth: 0.5 },
+                    large: { width: 3, height: 2, depth: 0.5 },
+                    corner: { width: 2, height: 2, depth: 2 },
+                    counter: { width: 2.5, height: 1, depth: 0.8 },
+                    kiosk: { width: 1, height: 2.5, depth: 1 }
+                };
+                return dimensions[size] || dimensions.medium;
+            }
+            
+            populateStore() {
+                // Group products by category based on layout
+                const categories = {};
+                
+                // Initialize categories from layout
+                this.storeLayout.forEach(shelf => {
+                    if (shelf.category && !categories[shelf.category]) {
+                        categories[shelf.category] = [];
+                    }
+                });
+                
+                // Add default categories if not present
+                ['electronics', 'home-living', 'dairy', 'featured', 'new'].forEach(cat => {
+                    if (!categories[cat]) {
+                        categories[cat] = [];
+                    }
+                });
+                
+                this.products.forEach(product => {
+                    const category = product.category?.slug || product.category || 'electronics';
+                    if (!categories[category]) {
+                        categories[category] = [];
+                    }
+                    categories[category].push(product);
+                    
+                    // Add featured products to featured category
+                    if (product.featured && categories.featured) {
+                        categories.featured.push(product);
+                    }
+                    
+                    // Add recent products to new category (simulated)
+                    if (Math.random() > 0.7 && categories.new) {
+                        categories.new.push(product);
+                    }
+                });
+                
+                // Place products on shelves based on layout
+                this.storeLayout.forEach(shelfData => {
+                    if (shelfData.category && categories[shelfData.category]) {
+                        this.placeProductsOnShelf(shelfData.category, categories[shelfData.category], shelfData.maxProducts);
+                    }
+                });
+                
+                console.log('Store populated with products based on custom layout');
+            }
+            
+            placeProductsOnShelf(category, products, maxProducts = 6) {
+                const shelf = document.querySelector(`#shelf-${category}`);
+                if (!shelf || !products.length) return;
+                
+                const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#a55eea', '#26de81'];
+                
+                products.slice(0, maxProducts).forEach((product, index) => {
+                    const x = (index % 3 - 1) * 0.8; // -0.8, 0, 0.8
+                    const z = Math.floor(index / 3) * 0.8 - 0.4; // -0.4, 0.4
+                    const y = 0.4; // Height above shelf
+                    
+                    const productEl = document.createElement('a-entity');
+                    productEl.setAttribute('class', 'product-item clickable grabbable hoverable');
+                    
+                    // Create realistic product packaging geometry
+                    const productType = Math.random();
+                    if (productType < 0.33) {
+                        // Box products (electronics, home goods)
+                        productEl.setAttribute('geometry', 'primitive: box; width: 0.35; height: 0.4; depth: 0.25; segmentsWidth: 2; segmentsHeight: 2; segmentsDepth: 2');
+                        productEl.setAttribute('material', `color: ${colors[index % colors.length]}; metalness: 0.1; roughness: 0.8; normalScale: 0.1 0.1`);
+                    } else if (productType < 0.66) {
+                        // Cylindrical products (bottles, cans)
+                        productEl.setAttribute('geometry', 'primitive: cylinder; radius: 0.12; height: 0.45; segmentsRadial: 12; segmentsHeight: 4');
+                        productEl.setAttribute('material', `color: ${colors[index % colors.length]}; metalness: 0.6; roughness: 0.2; envMap: #envMap`);
+                    } else {
+                        // Spherical products (fruits, balls)
+                        productEl.setAttribute('geometry', 'primitive: sphere; radius: 0.18; segmentsWidth: 16; segmentsHeight: 12');
+                        productEl.setAttribute('material', `color: ${colors[index % colors.length]}; metalness: 0.05; roughness: 0.9; normalScale: 0.3 0.3`);
+                    }
+                    
+                    productEl.setAttribute('position', `${x} ${y} ${z}`);
+                    productEl.setAttribute('product-interaction', '');
+                    productEl.setAttribute('data-product', JSON.stringify(product));
+                    
+                    // Add physics body for realistic interaction
+                    productEl.setAttribute('dynamic-body', `mass: 1; shape: box; material: restitution: 0.4; friction: 0.8`);
+                    
+                    // Add shadow casting
+                    productEl.setAttribute('shadow', 'cast: true; receive: true');
+                    
+                    // Add grabbable behavior
+                    productEl.setAttribute('grabbable', '');
+                    productEl.setAttribute('droppable', '');
+                    productEl.setAttribute('stretchable', '');
+                    
+                    // Add hover effects with physics
+                    productEl.setAttribute('animation__mouseenter', 'property: scale; to: 1.1 1.1 1.1; startEvents: mouseenter; dur: 200');
+                    productEl.setAttribute('animation__mouseleave', 'property: scale; to: 1 1 1; startEvents: mouseleave; dur: 200');
+                    
+                    // Add gentle idle rotation
+                    productEl.setAttribute('animation__rotate', `
+                        property: rotation; 
+                        to: 0 360 0; 
+                        loop: true; 
+                        dur: ${15000 + index * 2000}; 
+                        easing: linear
+                    `);
+                    
+                    // Product label/info
+                    const labelEl = document.createElement('a-text');
+                    labelEl.setAttribute('value', product.name.substring(0, 20) + (product.name.length > 20 ? '...' : ''));
+                    labelEl.setAttribute('position', '0 0.6 0');
+                    labelEl.setAttribute('align', 'center');
+                    labelEl.setAttribute('color', '#ffffff');
+                    labelEl.setAttribute('width', '6');
+                    labelEl.setAttribute('wrap-count', '15');
+                    productEl.appendChild(labelEl);
+                    
+                    // Price tag
+                    const priceEl = document.createElement('a-text');
+                    priceEl.setAttribute('value', `$${parseFloat(product.price || 0).toFixed(2)}`);
+                    priceEl.setAttribute('position', '0 -0.6 0');
+                    priceEl.setAttribute('align', 'center');
+                    priceEl.setAttribute('color', '#00ff88');
+                    priceEl.setAttribute('width', '8');
+                    productEl.appendChild(priceEl);
+                    
+                    shelf.appendChild(productEl);
+                });
+            }
+            
+            static showProductInfo(product) {
+                const manager = window.vrStoreManager;
+                manager.currentProduct = product;
+                manager.isProductInfoVisible = true;
+                
+                document.getElementById('productName').textContent = product.name;
+                document.getElementById('productPrice').textContent = `$${parseFloat(product.price || 0).toFixed(2)}`;
+                document.getElementById('productDescription').textContent = product.description || 'No description available';
+                
+                const productImg = document.querySelector('#productImage img');
+                if (product.images && product.images.length > 0) {
+                    productImg.src = product.images[0];
+                    productImg.style.display = 'block';
+                } else {
+                    productImg.style.display = 'none';
+                }
+                
+                document.getElementById('productInfo').classList.add('show');
+            }
+            
+            hideProductInfo() {
+                this.isProductInfoVisible = false;
+                document.getElementById('productInfo').classList.remove('show');
+                this.currentProduct = null;
+            }
+            
+            addToCart() {
+                if (!this.currentProduct) return;
+                
+                const existingItem = this.cart.find(item => item.id === this.currentProduct.id);
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                } else {
+                    this.cart.push({
+                        ...this.currentProduct,
+                        quantity: 1
+                    });
+                }
+                
+                this.updateCartUI();
+                this.hideProductInfo();
+                this.showNotification('Product added to cart!', 'success');
+            }
+            
+            addProductToCartFromPhysics(product, productElement) {
+                // Add product to cart via physics interaction
+                const existingItem = this.cart.find(item => item.id === product.id);
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                } else {
+                    this.cart.push({
+                        ...product,
+                        quantity: 1
+                    });
+                }
+                
+                // Visual feedback
+                this.updateCartUI();
+                this.showNotification(`${product.name} added to cart via physics!`, 'success');
+                
+                // Optional: Remove the physical product from scene or make it transparent
+                if (productElement) {
+                    productElement.setAttribute('animation__fade', 'property: components.material.material.opacity; to: 0.3; dur: 500');
+                    productElement.setAttribute('animation__shrink', 'property: scale; to: 0.5 0.5 0.5; dur: 500');
+                    
+                    // Restore after 2 seconds (simulating restocking)
+                    setTimeout(() => {
+                        productElement.setAttribute('animation__restore', 'property: components.material.material.opacity; to: 1; dur: 500');
+                        productElement.setAttribute('animation__grow', 'property: scale; to: 1 1 1; dur: 500');
+                    }, 2000);
+                }
+            }
+            
+            updateCartUI() {
+                const cartCount = document.getElementById('cartCount');
+                const totalItems = this.cart.reduce((sum, item) => sum + item.quantity, 0);
+                
+                if (totalItems > 0) {
+                    cartCount.textContent = totalItems;
+                    cartCount.classList.remove('hidden');
+                } else {
+                    cartCount.classList.add('hidden');
+                }
+                
+                // Update cart panel
+                this.updateCartPanel();
+            }
+            
+            updateCartPanel() {
+                const cartItems = document.getElementById('cartItems');
+                const cartTotal = document.getElementById('cartTotal');
+                
+                cartItems.innerHTML = '';
+                let total = 0;
+                
+                this.cart.forEach(item => {
+                    const itemTotal = item.price * item.quantity;
+                    total += itemTotal;
+                    
+                    const cartItem = document.createElement('div');
+                    cartItem.className = 'flex items-center space-x-3 p-3 bg-gray-800 rounded-lg';
+                    cartItem.innerHTML = `
+                        <div class="w-12 h-12 bg-gray-600 rounded flex-shrink-0"></div>
+                        <div class="flex-1">
+                            <div class="font-medium">${item.name}</div>
+                            <div class="text-sm text-gray-400">$${item.price.toFixed(2)} x ${item.quantity}</div>
+                        </div>
+                        <div class="text-green-400 font-bold">$${itemTotal.toFixed(2)}</div>
+                        <button onclick="vrStoreManager.removeFromCart('${item.id}')" class="text-red-400 hover:text-red-300">✕</button>
+                    `;
+                    cartItems.appendChild(cartItem);
+                });
+                
+                cartTotal.textContent = `$${total.toFixed(2)}`;
+            }
+            
+            removeFromCart(productId) {
+                this.cart = this.cart.filter(item => item.id !== productId);
+                this.updateCartUI();
+            }
+            
+            toggleCart() {
+                const cartPanel = document.getElementById('cartPanel');
+                const isOpen = !cartPanel.classList.contains('translate-x-full');
+                
+                if (isOpen) {
+                    cartPanel.classList.add('translate-x-full');
+                } else {
+                    cartPanel.classList.remove('translate-x-full');
+                }
+            }
+            
+            closeCart() {
+                document.getElementById('cartPanel').classList.add('translate-x-full');
+            }
+            
+            checkout() {
+                if (this.cart.length === 0) {
+                    this.showNotification('Your cart is empty!', 'error');
+                    return;
+                }
+                
+                // In a real application, this would integrate with the checkout system
+                this.showNotification('Redirecting to checkout...', 'info');
+                setTimeout(() => {
+                    window.location.href = '/checkout';
+                }, 1500);
+            }
+            
+            viewProductDetails() {
+                if (this.currentProduct) {
+                    const url = `/product/${this.currentProduct.slug || this.currentProduct.id}`;
+                    window.open(url, '_blank');
+                }
+            }
+            
+            showNotification(message, type = 'info') {
+                // Create notification element
+                const notification = document.createElement('div');
+                notification.className = `fixed top-20 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg text-white font-medium z-50 transition-all duration-300 ${
+                    type === 'success' ? 'bg-green-600' : 
+                    type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                }`;
+                notification.textContent = message;
+                notification.style.transform = 'translateX(-50%) translateY(-100px)';
+                
+                document.body.appendChild(notification);
+                
+                // Show notification
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(-50%) translateY(0)';
+                }, 100);
+                
+                // Hide notification after 3 seconds
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(-50%) translateY(-100px)';
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 300);
+                }, 3000);
+            }
+        }
+        
+        // Initialize VR Store Manager
+        document.addEventListener('DOMContentLoaded', () => {
+            window.vrStoreManager = new VRStoreManager();
+        });
+    </script>
+</body>
+</html>

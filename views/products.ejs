@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title : 'Products - XRTech Mart' %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+<!-- Header -->
+<%- include('partials/header') %>
+
+<!-- Main Content -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col lg:flex-row gap-8">
+        <!-- Sidebar Filters -->
+        <div class="lg:w-1/4">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 space-y-6">
+                <!-- Category Filter -->
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Categories</h3>
+                    <div class="space-y-2">
+                        <!-- All Categories Option -->
+                        <label class="flex items-center">
+                            <input type="radio" name="category_filter" value="" class="text-blue-600 focus:ring-blue-500" 
+                                   <%= !currentCategory || currentCategory === 'All' ? 'checked' : '' %>
+                                   onchange="filterByCategory('')">
+                            <span class="ml-2 text-gray-700 dark:text-gray-300 font-medium">All Categories</span>
+                        </label>
+                        
+                        <!-- Dynamic Categories -->
+                        <% if (typeof categories !== 'undefined' && categories && categories.length > 0) { %>
+                            <% categories.forEach(category => { %>
+                                <% if (category.is_active) { %>
+                                    <label class="flex items-center">
+                                        <input type="radio" name="category_filter" value="<%= category.slug %>" 
+                                               class="text-blue-600 focus:ring-blue-500"
+                                               <%= currentCategory === category.slug ? 'checked' : '' %>
+                                               onchange="filterByCategory('<%= category.slug %>')">
+                                        <span class="ml-2 text-gray-700 dark:text-gray-300"><%= category.name %></span>
+                                    </label>
+                                <% } %>
+                            <% }); %>
+                        <% } else { %>
+                            <!-- Fallback categories when none exist -->
+                            <label class="flex items-center">
+                                <input type="radio" name="category_filter" value="produce" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByCategory('produce')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Produce</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="category_filter" value="dairy" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByCategory('dairy')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Dairy</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="category_filter" value="bakery" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByCategory('bakery')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Bakery</span>
+                            </label>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Price Filter -->
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Price Range</h3>
+                    <div class="space-y-2">
+                        <!-- All Prices Option -->
+                        <label class="flex items-center">
+                            <input type="radio" name="price_filter" value="" class="text-blue-600 focus:ring-blue-500" 
+                                   <%= (typeof currentPrice === 'undefined' || !currentPrice) ? 'checked' : '' %>
+                                   onchange="filterByPrice('')">
+                            <span class="ml-2 text-gray-700 dark:text-gray-300 font-medium">All Prices</span>
+                        </label>
+                        
+                        <!-- Dynamic Price Ranges -->
+                        <% if (typeof priceRanges !== 'undefined' && priceRanges && priceRanges.length > 0) { %>
+                            <% priceRanges.forEach(range => { %>
+                                <label class="flex items-center">
+                                    <input type="radio" name="price_filter" value="<%= range.value %>" 
+                                           class="text-blue-600 focus:ring-blue-500"
+                                           <%= (typeof currentPrice !== 'undefined' && currentPrice === range.value) ? 'checked' : '' %>
+                                           onchange="filterByPrice('<%= range.value %>')">
+                                    <span class="ml-2 text-gray-700 dark:text-gray-300"><%= range.label %></span>
+                                </label>
+                            <% }); %>
+                        <% } else { %>
+                            <!-- Fallback price ranges when no products exist -->
+                            <label class="flex items-center">
+                                <input type="radio" name="price_filter" value="0-50" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByPrice('0-50')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Under $50</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="price_filter" value="50-100" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByPrice('50-100')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">$50 - $100</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="price_filter" value="100-200" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByPrice('100-200')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">$100 - $200</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="price_filter" value="200" class="text-blue-600 focus:ring-blue-500"
+                                       onchange="filterByPrice('200')">
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Over $200</span>
+                            </label>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Features Filter -->
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Features</h3>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2 text-gray-700 dark:text-gray-300">VR Ready</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2 text-gray-700 dark:text-gray-300">AR Compatible</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" class="text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2 text-gray-700 dark:text-gray-300">Free Shipping</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- XR Experience -->
+                <div class="bg-purple-50 dark:bg-purple-900 rounded-lg p-4">
+                    <h3 class="font-medium mb-2 text-purple-800 dark:text-purple-200">XR Shopping</h3>
+                    <p class="text-sm text-purple-600 dark:text-purple-300 mb-3">Experience products in virtual reality!</p>
+                    <a href="/vr-store" class="block w-full py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-center">
+                        🥽 Enter VR Store
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="lg:w-3/4">
+            <!-- Header with sorting -->
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                        <%= typeof currentCategory !== 'undefined' && currentCategory.toUpperCase(0) ? currentCategory.charAt(0).toUpperCase(0) + currentCategory.slice(1) : 'All' %>
+                    </h1>
+                    <p class="text-gray-600 dark:text-gray-400">
+                        <%= typeof products !== 'undefined' && products ? products.length : 0 %> products found
+                    </p>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Sort by:</label>
+                    <select class="border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                        <option value="featured">Featured</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="newest">Newest</option>
+                        <option value="rating">Customer Rating</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <% if (typeof products !== 'undefined' && products && products.length > 0) { %>
+                    <% products.forEach(product => { %>
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow hover:shadow-lg transition-shadow">
+                            <!-- Product Image -->
+                            <div class="w-full overflow-hidden rounded-t-lg bg-gray-200" style="height: 192px;">
+                                <img src="<%= product.images && product.images.length > 0 ? product.images[0] : '/images/placeholder.jpg' %>"
+                                     alt="<%= product.name %>"
+                                     class="h-full w-full object-cover object-center"
+                                     onerror="this.src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect fill=\"%23e5e7eb\" width=\"400\" height=\"300\"/><text y=\"50%\" x=\"50%\" text-anchor=\"middle\" dy=\".3em\" fill=\"%236b7280\" font-size=\"18\">No Image</text></svg>'">
+                            </div>
+
+                            <!-- Product Info -->
+                            <div class="p-4">
+                                <!-- XR Badges -->
+                                <div class="flex gap-1 mb-2">
+                                    <% if (product.vr_ready) { %>
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                                                🥽 VR
+                                            </span>
+                                    <% } %>
+                                    <% if (product.ar_ready) { %>
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                                📱 AR
+                                            </span>
+                                    <% } %>
+                                </div>
+
+                                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                                    <a href="/product/<%= product.slug || product.id %>"><%= product.name %></a>
+                                </h3>
+
+                                <p class="text-gray-600 dark:text-gray-400 text-sm mb-3 line-clamp-2">
+                                    <%= product.description || product.short_description || 'No description available' %>
+                                </p>
+
+                                <!-- Price -->
+                                <div class="flex items-center justify-between mb-3">
+                                    <div>
+                                        <span class="text-2xl font-bold text-gray-900 dark:text-white">
+                                            <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(product.price || 0).toFixed(0) :
+                                                settings.currency === 'EUR' ? '€' + parseFloat(product.price || 0).toFixed(2) :
+                                                settings.currency === 'GBP' ? '£' + parseFloat(product.price || 0).toFixed(2) :
+                                                '$' + parseFloat(product.price || 0).toFixed(2) %>
+                                        </span>
+                                        <% if (product.compare_price && product.compare_price > product.price) { %>
+                                            <span class="text-sm text-gray-500 line-through ml-2">
+                                                <%= settings.currency === 'PKR' ? 'Rs ' + parseFloat(product.compare_price).toFixed(0) :
+                                                    settings.currency === 'EUR' ? '€' + parseFloat(product.compare_price).toFixed(2) :
+                                                    settings.currency === 'GBP' ? '£' + parseFloat(product.compare_price).toFixed(2) :
+                                                    '$' + parseFloat(product.compare_price).toFixed(2) %>
+                                            </span>
+                                        <% } %>
+                                    </div>
+
+                                    <!-- Rating -->
+                                    <div class="flex items-center">
+                                        <div class="flex text-yellow-400">
+                                            ★★★★☆
+                                        </div>
+                                        <span class="text-sm text-gray-600 dark:text-gray-400 ml-1">(4.2)</span>
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="flex gap-2">
+                                    <button onclick="addToCart('<%= product.id %>')"
+                                            class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                        Add to Cart
+                                    </button>
+
+                                    <% if (product.ar_ready) { %>
+                                        <a href="/ar-experience?product=<%= product.id %>"
+                                           class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                                           title="View in AR">
+                                            📱
+                                        </a>
+                                    <% } %>
+
+                                    <button onclick="quickView('<%= product.id %>')"
+                                            class="px-3 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                                            title="Quick View">
+                                        👁️
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    <% }); %>
+                <% } else { %>
+                    <!-- No Products Found -->
+                    <div class="col-span-full text-center py-12">
+                        <div class="text-gray-400 mb-4">
+                            <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No products found</h3>
+                        <p class="text-gray-600 dark:text-gray-400 mb-4">Try adjusting your search or filter to find what you're looking for.</p>
+                    </div>
+                <% } %>
+            </div>
+
+            <!-- Pagination -->
+            <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
+                <div class="flex justify-center mt-8">
+                    <nav class="flex items-center space-x-2">
+                        <% if (currentPage > 1) { %>
+                            <a href="?page=<%= currentPage - 1 %>" class="px-3 py-2 text-gray-500 hover:text-gray-700">
+                                Previous
+                            </a>
+                        <% } %>
+
+                        <% for (let i = 1; i <= totalPages; i++) { %>
+                            <a href="?page=<%= i %>"
+                               class="px-3 py-2 <%= i === currentPage ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-gray-700' %> rounded">
+                                <%= i %>
+                            </a>
+                        <% } %>
+
+                        <% if (currentPage < totalPages) { %>
+                            <a href="?page=<%= currentPage + 1 %>" class="px-3 py-2 text-gray-500 hover:text-gray-700">
+                                Next
+                            </a>
+                        <% } %>
+                    </nav>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<%- include('partials/footer') %>
+
+<!-- Include main JavaScript -->
+<script src="/js/main.js"></script>
+
+<script>
+    // Add to cart functionality
+    function addToCart(productId) {
+        console.log('Adding product to cart:', productId);
+        // Implement your add to cart logic here
+        alert('Product added to cart! (Demo)');
+    }
+
+    // Quick view functionality
+    function quickView(productId) {
+        console.log('Quick view for product:', productId);
+        // Implement your quick view logic here
+        alert('Quick view coming soon! (Demo)');
+    }
+
+    // Category filter functionality
+    function filterByCategory(categorySlug) {
+        const currentUrl = new URL(window.location);
+        if (categorySlug) {
+            currentUrl.searchParams.set('category', categorySlug);
+        } else {
+            currentUrl.searchParams.delete('category');
+        }
+        window.location.href = currentUrl.toString();
+    }
+
+    // Price filter functionality
+    function filterByPrice(priceRange) {
+        const currentUrl = new URL(window.location);
+        if (priceRange) {
+            currentUrl.searchParams.set('price', priceRange);
+        } else {
+            currentUrl.searchParams.delete('price');
+        }
+        window.location.href = currentUrl.toString();
+    }
+
+    // Combined filter functionality (for future use)
+    function applyFilters() {
+        const currentUrl = new URL(window.location);
+        
+        // Get selected category
+        const selectedCategory = document.querySelector('input[name="category_filter"]:checked');
+        if (selectedCategory && selectedCategory.value) {
+            currentUrl.searchParams.set('category', selectedCategory.value);
+        } else {
+            currentUrl.searchParams.delete('category');
+        }
+        
+        // Get selected price range
+        const selectedPrice = document.querySelector('input[name="price_filter"]:checked');
+        if (selectedPrice && selectedPrice.value) {
+            currentUrl.searchParams.set('price', selectedPrice.value);
+        } else {
+            currentUrl.searchParams.delete('price');
+        }
+        
+        window.location.href = currentUrl.toString();
+    }
+
+    // Filter functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Products page loaded with', '<%= typeof products !== "undefined" ? products.length : 0 %>', 'products');
+        console.log('Categories available:', '<%= typeof categories !== "undefined" ? categories.length : 0 %>');
+    });
+</script>
+</body>
+</html>

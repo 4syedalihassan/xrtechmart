@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-50">
+<!-- Header -->
+<div class="border-b-2 border-gray-200 p-4 bg-white">
+    <div class="flex justify-between items-center">
+        <div class="text-2xl font-bold text-blue-600">
+            <a href="/">XRTech Mart</a>
+        </div>
+        <div class="flex space-x-2">
+            <a href="/dashboard" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                Hi, <%= user.name %>
+            </a>
+            <a href="/logout" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">Logout</a>
+        </div>
+    </div>
+</div>
+
+<!-- Order Confirmation -->
+<div class="container mx-auto px-4 py-8">
+    <!-- Success Message -->
+    <div class="text-center mb-8">
+        <div class="w-20 h-20 bg-green-100 rounded-full mx-auto flex items-center justify-center mb-4">
+            <svg class="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <h1 class="text-3xl font-bold text-gray-900 mb-2">Order Confirmed!</h1>
+        <p class="text-lg text-gray-600">Thank you for your purchase. Your order has been successfully placed.</p>
+    </div>
+
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <!-- Order Header -->
+            <div class="bg-blue-50 px-6 py-4 border-b">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl font-semibold">Order #<%= order.id.substring(0, 8) %></h2>
+                        <p class="text-gray-600">Placed on <%= new Date(order.createdAt).toLocaleDateString() %></p>
+                    </div>
+                    <div class="text-right">
+                            <span class="inline-block px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+                                <%= order.status %>
+                            </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Details -->
+            <div class="p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Order Items -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Order Items</h3>
+                        <div class="space-y-4">
+                            <% order.items.forEach(function(item) { %>
+                                <div class="flex items-center space-x-4 border-b pb-4">
+                                    <div class="w-16 h-16 bg-gray-200 rounded flex items-center justify-center flex-shrink-0">
+                                        <span class="text-xs text-gray-400">IMG</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-medium"><%= item.product.name %></h4>
+                                        <p class="text-sm text-gray-600"><%= item.product.category %></p>
+                                        <p class="text-sm text-gray-600">Quantity: <%= item.quantity %></p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-medium">$<%= item.total %></p>
+                                        <p class="text-sm text-gray-600">$<%= item.product.price %> each</p>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        </div>
+                    </div>
+
+                    <!-- Order Summary -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Order Summary</h3>
+                        <div class="bg-gray-50 rounded-lg p-4 space-y-3">
+                            <div class="flex justify-between">
+                                <span>Subtotal</span>
+                                <span>$<%= order.subtotal %></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Shipping</span>
+                                <span>$<%= order.shipping %></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Tax</span>
+                                <span>$<%= order.tax %></span>
+                            </div>
+                            <hr class="my-3">
+                            <div class="flex justify-between text-lg font-semibold">
+                                <span>Total</span>
+                                <span>$<%= order.total %></span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6">
+                            <h4 class="font-medium mb-2">Payment Method</h4>
+                            <p class="text-gray-600 capitalize"><%= order.paymentMethod.replace('-', ' ') %></p>
+                        </div>
+
+                        <div class="mt-6">
+                            <h4 class="font-medium mb-2">Shipping Address</h4>
+                            <div class="text-gray-600">
+                                <p><%= order.shippingAddress.address %></p>
+                                <p><%= order.shippingAddress.city %>, <%= order.shippingAddress.zipCode %></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="bg-gray-50 px-6 py-4 border-t">
+                <div class="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+                    <div class="text-sm text-gray-600">
+                        We'll send you shipping updates via email.
+                    </div>
+                    <div class="flex space-x-4">
+                        <a href="/products" class="px-4 py-2 border border-blue-600 text-blue-600 rounded hover:bg-blue-50">
+                            Continue Shopping
+                        </a>
+                        <a href="/dashboard" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                            View Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Tracking -->
+        <div class="bg-white rounded-lg shadow-md mt-8 p-6">
+            <h3 class="text-lg font-semibold mb-4">Order Status & Tracking</h3>
+            <div class="flex items-center justify-between">
+                <div class="flex flex-col items-center">
+                    <div class="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center text-sm">✓</div>
+                    <span class="text-sm font-medium text-green-600 mt-2">Confirmed</span>
+                    <span class="text-xs text-gray-500">Just now</span>
+                </div>
+                <div class="flex-1 h-1 bg-gray-300 mx-4"></div>
+                <div class="flex flex-col items-center">
+                    <div class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center text-sm">2</div>
+                    <span class="text-sm font-medium text-gray-500 mt-2">Processing</span>
+                    <span class="text-xs text-gray-500">Est. 1-2 hours</span>
+                </div>
+                <div class="flex-1 h-1 bg-gray-300 mx-4"></div>
+                <div class="flex flex-col items-center">
+                    <div class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center text-sm">3</div>
+                    <span class="text-sm font-medium text-gray-500 mt-2">Shipped</span>
+                    <span class="text-xs text-gray-500">Est. 1-2 days</span>
+                </div>
+                <div class="flex-1 h-1 bg-gray-300 mx-4"></div>
+                <div class="flex flex-col items-center">
+                    <div class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center text-sm">4</div>
+                    <span class="text-sm font-medium text-gray-500 mt-2">Delivered</span>
+                    <span class="text-xs text-gray-500">Est. 3-5 days</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- What's Next -->
+        <div class="bg-white rounded-lg shadow-md mt-8 p-6">
+            <h3 class="text-lg font-semibold mb-4">What happens next?</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-full mx-auto flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h4 class="font-medium mb-2">Order Confirmation</h4>
+                    <p class="text-sm text-gray-600">You'll receive an email confirmation with your order details.</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-full mx-auto flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                    </div>
+                    <h4 class="font-medium mb-2">Preparation & Shipping</h4>
+                    <p class="text-sm text-gray-600">We'll carefully pack your fresh groceries and ship them out.</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-full mx-auto flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 3H3m4 10v6a1 1 0 001 1h9a1 1 0 001-1v-6M9 17h6"></path>
+                        </svg>
+                    </div>
+                    <h4 class="font-medium mb-2">Delivery</h4>
+                    <p class="text-sm text-gray-600">Your fresh groceries will be delivered to your door.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommended Products -->
+        <div class="bg-white rounded-lg shadow-md mt-8 p-6">
+            <h3 class="text-lg font-semibold mb-4">Complete your kitchen with these items</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <% for(let i = 1; i <= 4; i++) { %>
+                    <div class="border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                        <div class="h-32 bg-gray-200 flex items-center justify-center">
+                            <span class="text-gray-400 text-sm">Product Image</span>
+                        </div>
+                        <div class="p-3">
+                            <h4 class="font-medium text-sm mb-1">Recommended Product <%= i %></h4>
+                            <p class="text-xs text-gray-600 mb-2">Produce</p>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-sm">$<%= (Math.random() * 10 + 1).toFixed(2) %></span>
+                                <button class="px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<div class="bg-gray-800 text-white p-8 mt-12">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div>
+            <div class="font-bold mb-4">Shop</div>
+            <div class="flex flex-col space-y-2 text-gray-300">
+                <a href="/products?category=Produce" class="hover:text-white">Fresh Produce</a>
+                <a href="/products" class="hover:text-white">Daily Essentials</a>
+                <div class="hover:text-white">Weekly Deals</div>
+                <a href="/products" class="hover:text-white">All Categories</a>
+            </div>
+        </div>
+        <div>
+            <div class="font-bold mb-4">Customer Service</div>
+            <div class="flex flex-col space-y-2 text-gray-300">
+                <div class="hover:text-white">Track Your Order</div>
+                <div class="hover:text-white">Contact Us</div>
+                <div class="hover:text-white">Returns & Refunds</div>
+                <div class="hover:text-white">FAQ</div>
+            </div>
+        </div>
+        <div>
+            <div class="font-bold mb-4">XR Experience</div>
+            <div class="flex flex-col space-y-2 text-gray-300">
+                <div class="hover:text-white">VR Requirements</div>
+                <div class="hover:text-white">AR Compatible Devices</div>
+                <div class="hover:text-white">How It Works</div>
+                <div class="hover:text-white">XR Tutorial</div>
+            </div>
+        </div>
+        <div>
+            <div class="font-bold mb-4">About Us</div>
+            <div class="flex flex-col space-y-2 text-gray-300">
+                <div class="hover:text-white">Our Story</div>
+                <div class="hover:text-white">Careers</div>
+                <div class="hover:text-white">Press</div>
+                <div class="hover:text-white">Privacy Policy</div>
+            </div>
+        </div>
+    </div>
+    <div class="mt-8 pt-8 border-t border-gray-700 flex flex-col md:flex-row justify-between items-center">
+        <div class="text-gray-400 mb-4 md:mb-0">© 2025 XRTech Mart. All rights reserved.</div>
+        <div class="flex space-x-4">
+            <div class="cursor-pointer hover:text-white">FB</div>
+            <div class="cursor-pointer hover:text-white">TW</div>
+            <div class="cursor-pointer hover:text-white">IG</div>
+            <div class="cursor-pointer hover:text-white">YT</div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/main.js"></script>
+</body>
+</html>

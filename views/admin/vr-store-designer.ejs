@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Store Designer - <%= typeof title !== 'undefined' ? title : 'XRTech Mart Admin' %></title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link rel="stylesheet" href="/css/styles.css">
+    
+    <!-- 3D Library for Store Preview -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <style>
+        .shelf-item {
+            transition: all 0.3s ease;
+            cursor: grab;
+        }
+        .shelf-item:active {
+            cursor: grabbing;
+        }
+        .shelf-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .grid-canvas {
+            background-image: 
+                linear-gradient(rgba(0,0,0,.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        #store-preview {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+        }
+        .category-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Header -->
+    <%- include('../partials/header') %>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Page Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">🥽 VR Store Designer</h1>
+                    <p class="text-gray-600 dark:text-gray-400 mt-2">Design your virtual reality store layout with drag-and-drop simplicity</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="previewBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        👁️ Preview VR Store
+                    </button>
+                    <button id="saveLayoutBtn" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        💾 Save Layout
+                    </button>
+                    <button id="resetLayoutBtn" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                        🔄 Reset Layout
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Shelf Components Panel -->
+            <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">📦 Shelf Components</h2>
+                    
+                    <!-- Categories Section -->
+                    <div class="mb-6">
+                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Available Categories</h3>
+                        <div id="categoriesList" class="space-y-2">
+                            <!-- Categories will be loaded here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Shelf Types -->
+                    <div class="mb-6">
+                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Shelf Types</h3>
+                        <div class="space-y-3">
+                            <!-- Standard Shelf -->
+                            <div class="shelf-item p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-400 transition-colors" 
+                                 data-shelf-type="standard" 
+                                 data-size="medium"
+                                 draggable="true">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center">
+                                        <span class="text-white text-sm">📦</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Standard Shelf</div>
+                                        <div class="text-xs text-gray-500">2x2x0.5 units</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Large Shelf -->
+                            <div class="shelf-item p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-400 transition-colors" 
+                                 data-shelf-type="large" 
+                                 data-size="large"
+                                 draggable="true">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-8 h-8 bg-green-500 rounded flex items-center justify-center">
+                                        <span class="text-white text-sm">📚</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Large Shelf</div>
+                                        <div class="text-xs text-gray-500">3x2x0.5 units</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Corner Shelf -->
+                            <div class="shelf-item p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-purple-400 transition-colors" 
+                                 data-shelf-type="corner" 
+                                 data-size="corner"
+                                 draggable="true">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-8 h-8 bg-purple-500 rounded flex items-center justify-center">
+                                        <span class="text-white text-sm">📐</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Corner Shelf</div>
+                                        <div class="text-xs text-gray-500">L-shaped</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Display Stand -->
+                            <div class="shelf-item p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-yellow-400 transition-colors" 
+                                 data-shelf-type="display" 
+                                 data-size="small"
+                                 draggable="true">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-8 h-8 bg-yellow-500 rounded flex items-center justify-center">
+                                        <span class="text-white text-sm">🏛️</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Display Stand</div>
+                                        <div class="text-xs text-gray-500">1x1x1.5 units</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Store Elements -->
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Store Elements</h3>
+                        <div class="space-y-3">
+                            <!-- Checkout Counter -->
+                            <div class="shelf-item p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-indigo-400 transition-colors" 
+                                 data-shelf-type="checkout" 
+                                 data-size="counter"
+                                 draggable="true">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-8 h-8 bg-indigo-500 rounded flex items-center justify-center">
+                                        <span class="text-white text-sm">💳</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Checkout Counter</div>
+                                        <div class="text-xs text-gray-500">Payment area</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Information Kiosk -->
+                            <div class="shelf-item p-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-cyan-400 transition-colors" 
+                                 data-shelf-type="kiosk" 
+                                 data-size="kiosk"
+                                 draggable="true">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-8 h-8 bg-cyan-500 rounded flex items-center justify-center">
+                                        <span class="text-white text-sm">ℹ️</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Info Kiosk</div>
+                                        <div class="text-xs text-gray-500">Help station</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Store Layout Canvas -->
+            <div class="lg:col-span-2">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">🏗️ Store Layout</h2>
+                        <div class="flex space-x-2">
+                            <select id="gridSize" class="px-3 py-1 border border-gray-300 rounded text-sm">
+                                <option value="20">Grid: 20px</option>
+                                <option value="10">Grid: 10px</option>
+                                <option value="5">Grid: 5px</option>
+                            </select>
+                            <button id="toggleGrid" class="px-3 py-1 bg-gray-200 text-gray-700 rounded text-sm hover:bg-gray-300">
+                                Toggle Grid
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 2D Layout Canvas -->
+                    <div id="layoutCanvas" 
+                         class="grid-canvas bg-gray-50 dark:bg-gray-700 rounded-lg relative overflow-hidden"
+                         style="width: 100%; height: 500px; position: relative;">
+                        
+                        <!-- Grid Overlay -->
+                        <div id="gridOverlay" class="absolute inset-0 pointer-events-none"></div>
+                        
+                        <!-- Drop Zone -->
+                        <div id="dropZone" 
+                             class="absolute inset-0 border-2 border-dashed border-transparent transition-colors"
+                             style="z-index: 1;">
+                        </div>
+                        
+                        <!-- Existing Shelves Will Appear Here -->
+                        <div id="placedShelves" class="absolute inset-0" style="z-index: 2;">
+                            <!-- Shelves will be placed here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Canvas Tools -->
+                    <div class="mt-4 flex items-center justify-between">
+                        <div class="flex space-x-2">
+                            <button id="selectTool" class="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700">
+                                🖱️ Select
+                            </button>
+                            <button id="deleteTool" class="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700">
+                                🗑️ Delete
+                            </button>
+                            <button id="rotateTool" class="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700">
+                                🔄 Rotate
+                            </button>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            Drag shelves from the left panel to place them
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Properties Panel -->
+            <div class="lg:col-span-1">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">⚙️ Properties</h2>
+                    
+                    <!-- Selected Item Properties -->
+                    <div id="propertiesPanel">
+                        <div id="noSelection" class="text-center py-8 text-gray-500">
+                            <div class="text-4xl mb-2">📦</div>
+                            <p>Select a shelf to edit its properties</p>
+                        </div>
+                        
+                        <div id="shelfProperties" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Shelf Name</label>
+                                <input type="text" id="shelfName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category</label>
+                                <select id="shelfCategory" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Select Category</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Position</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="number" id="shelfX" placeholder="X" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <input type="number" id="shelfZ" placeholder="Z" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Rotation</label>
+                                <input type="range" id="shelfRotation" min="0" max="360" value="0" class="w-full">
+                                <div class="text-center text-sm text-gray-500 mt-1">
+                                    <span id="rotationValue">0</span>°
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Size</label>
+                                <select id="shelfSize" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="small">Small (1x1)</option>
+                                    <option value="medium">Medium (2x2)</option>
+                                    <option value="large">Large (3x2)</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Max Products</label>
+                                <input type="number" id="maxProducts" min="1" max="20" value="6" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            
+                            <button id="deleteShelf" class="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                                🗑️ Delete Shelf
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Statistics Panel -->
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mt-6">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">📊 Store Stats</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600 dark:text-gray-400">Total Shelves:</span>
+                            <span id="totalShelves" class="font-medium">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600 dark:text-gray-400">Categories Used:</span>
+                            <span id="categoriesUsed" class="font-medium">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600 dark:text-gray-400">Store Area:</span>
+                            <span id="storeArea" class="font-medium">20x20</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600 dark:text-gray-400">Products Capacity:</span>
+                            <span id="productCapacity" class="font-medium">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 3D Preview Modal -->
+        <div id="previewModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+            <div class="flex items-center justify-center min-h-screen p-4">
+                <div class="bg-white dark:bg-gray-800 rounded-lg max-w-6xl w-full max-h-[90vh] overflow-hidden">
+                    <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                        <h3 class="text-xl font-semibold text-gray-900 dark:text-white">🥽 VR Store Preview</h3>
+                        <button id="closePreview" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="p-6">
+                        <div id="store-preview" style="width: 100%; height: 500px; background: #001122;"></div>
+                        <div class="mt-4 flex justify-between">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">
+                                Use mouse to rotate, scroll to zoom, drag to pan
+                            </div>
+                            <a href="/vr-store" target="_blank" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                                🚀 Launch VR Store
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="/js/main.js"></script>
+    <script>
+        class VRStoreDesigner {
+            constructor() {
+                this.shelves = [];
+                this.selectedShelf = null;
+                this.categories = [];
+                this.draggedElement = null;
+                this.currentTool = 'select';
+                this.canvas = document.getElementById('layoutCanvas');
+                this.gridSize = 20;
+                
+                this.init();
+            }
+            
+            async init() {
+                await this.loadCategories();
+                this.setupEventListeners();
+                this.setupDragAndDrop();
+                this.updateStats();
+                this.loadExistingLayout();
+            }
+            
+            async loadCategories() {
+                try {
+                    const response = await fetch('/api/categories');
+                    const data = await response.json();
+                    this.categories = Array.isArray(data) ? data : data.categories || [];
+                    this.renderCategories();
+                    this.populateCategorySelect();
+                } catch (error) {
+                    console.error('Failed to load categories:', error);
+                    this.categories = [
+                        { id: 1, name: 'Electronics', slug: 'electronics' },
+                        { id: 2, name: 'Home & Living', slug: 'home-living' },
+                        { id: 3, name: 'Dairy', slug: 'dairy' }
+                    ];
+                    this.renderCategories();
+                    this.populateCategorySelect();
+                }
+            }
+            
+            renderCategories() {
+                const container = document.getElementById('categoriesList');
+                container.innerHTML = this.categories.map(category => `
+                    <div class="category-badge bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                        ${category.name}
+                    </div>
+                `).join('');
+            }
+            
+            populateCategorySelect() {
+                const select = document.getElementById('shelfCategory');
+                select.innerHTML = '<option value="">Select Category</option>' + 
+                    this.categories.map(category => 
+                        `<option value="${category.slug}">${category.name}</option>`
+                    ).join('');
+            }
+            
+            setupEventListeners() {
+                // Tool selection
+                document.getElementById('selectTool').addEventListener('click', () => this.setTool('select'));
+                document.getElementById('deleteTool').addEventListener('click', () => this.setTool('delete'));
+                document.getElementById('rotateTool').addEventListener('click', () => this.setTool('rotate'));
+                
+                // Canvas actions
+                document.getElementById('saveLayoutBtn').addEventListener('click', () => this.saveLayout());
+                document.getElementById('resetLayoutBtn').addEventListener('click', () => this.resetLayout());
+                document.getElementById('previewBtn').addEventListener('click', () => this.showPreview());
+                document.getElementById('closePreview').addEventListener('click', () => this.hidePreview());
+                
+                // Properties panel
+                document.getElementById('shelfRotation').addEventListener('input', (e) => {
+                    document.getElementById('rotationValue').textContent = e.target.value;
+                    if (this.selectedShelf) {
+                        this.updateShelfProperty('rotation', e.target.value);
+                    }
+                });
+                
+                // Property inputs
+                ['shelfName', 'shelfCategory', 'shelfX', 'shelfZ', 'shelfSize', 'maxProducts'].forEach(id => {
+                    document.getElementById(id).addEventListener('change', (e) => {
+                        if (this.selectedShelf) {
+                            const property = id.replace('shelf', '').toLowerCase();
+                            this.updateShelfProperty(property, e.target.value);
+                        }
+                    });
+                });
+                
+                document.getElementById('deleteShelf').addEventListener('click', () => this.deleteSelectedShelf());
+                
+                // Grid controls
+                document.getElementById('gridSize').addEventListener('change', (e) => {
+                    this.gridSize = parseInt(e.target.value);
+                    this.updateGridSize();
+                });
+                
+                document.getElementById('toggleGrid').addEventListener('click', () => this.toggleGrid());
+            }
+            
+            setupDragAndDrop() {
+                // Make shelf items draggable
+                document.querySelectorAll('.shelf-item').forEach(item => {
+                    item.addEventListener('dragstart', (e) => {
+                        this.draggedElement = {
+                            type: e.target.dataset.shelfType,
+                            size: e.target.dataset.size
+                        };
+                        e.dataTransfer.effectAllowed = 'copy';
+                    });
+                });
+                
+                // Setup drop zone
+                const dropZone = document.getElementById('dropZone');
+                
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                    dropZone.classList.add('border-blue-400', 'bg-blue-50');
+                });
+                
+                dropZone.addEventListener('dragleave', () => {
+                    dropZone.classList.remove('border-blue-400', 'bg-blue-50');
+                });
+                
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('border-blue-400', 'bg-blue-50');
+                    
+                    if (this.draggedElement) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        const z = e.clientY - rect.top;
+                        
+                        this.addShelf(this.draggedElement.type, this.draggedElement.size, x, z);
+                        this.draggedElement = null;
+                    }
+                });
+            }
+            
+            addShelf(type, size, x, z) {
+                const shelf = {
+                    id: Date.now(),
+                    type: type,
+                    size: size,
+                    x: Math.round(x / this.gridSize) * this.gridSize,
+                    z: Math.round(z / this.gridSize) * this.gridSize,
+                    rotation: 0,
+                    category: '',
+                    name: `${type.charAt(0).toUpperCase() + type.slice(1)} Shelf`,
+                    maxProducts: 6
+                };
+                
+                this.shelves.push(shelf);
+                this.renderShelf(shelf);
+                this.updateStats();
+                this.selectShelf(shelf);
+            }
+            
+            renderShelf(shelf) {
+                const shelfElement = document.createElement('div');
+                shelfElement.className = 'absolute bg-blue-500 border-2 border-blue-600 rounded shadow-lg cursor-pointer transition-all hover:shadow-xl';
+                shelfElement.style.left = shelf.x + 'px';
+                shelfElement.style.top = shelf.z + 'px';
+                shelfElement.style.width = this.getShelfWidth(shelf.size) + 'px';
+                shelfElement.style.height = this.getShelfHeight(shelf.size) + 'px';
+                shelfElement.style.transform = `rotate(${shelf.rotation}deg)`;
+                shelfElement.dataset.shelfId = shelf.id;
+                
+                shelfElement.innerHTML = `
+                    <div class="p-1 text-white text-xs font-medium">
+                        <div>${shelf.name}</div>
+                        <div class="text-blue-200">${shelf.category || 'No category'}</div>
+                    </div>
+                `;
+                
+                shelfElement.addEventListener('click', () => this.selectShelf(shelf));
+                
+                document.getElementById('placedShelves').appendChild(shelfElement);
+                shelf.element = shelfElement;
+            }
+            
+            getShelfWidth(size) {
+                const widths = { small: 40, medium: 80, large: 120, corner: 60, counter: 100, kiosk: 40 };
+                return widths[size] || 80;
+            }
+            
+            getShelfHeight(size) {
+                const heights = { small: 40, medium: 80, large: 80, corner: 60, counter: 60, kiosk: 40 };
+                return heights[size] || 80;
+            }
+            
+            selectShelf(shelf) {
+                // Deselect previous
+                if (this.selectedShelf) {
+                    this.selectedShelf.element.classList.remove('ring-4', 'ring-yellow-400');
+                }
+                
+                this.selectedShelf = shelf;
+                shelf.element.classList.add('ring-4', 'ring-yellow-400');
+                
+                this.showShelfProperties(shelf);
+            }
+            
+            showShelfProperties(shelf) {
+                document.getElementById('noSelection').classList.add('hidden');
+                document.getElementById('shelfProperties').classList.remove('hidden');
+                
+                document.getElementById('shelfName').value = shelf.name;
+                document.getElementById('shelfCategory').value = shelf.category;
+                document.getElementById('shelfX').value = shelf.x;
+                document.getElementById('shelfZ').value = shelf.z;
+                document.getElementById('shelfRotation').value = shelf.rotation;
+                document.getElementById('rotationValue').textContent = shelf.rotation;
+                document.getElementById('shelfSize').value = shelf.size;
+                document.getElementById('maxProducts').value = shelf.maxProducts;
+            }
+            
+            updateShelfProperty(property, value) {
+                if (!this.selectedShelf) return;
+                
+                this.selectedShelf[property] = value;
+                
+                // Update visual representation
+                if (property === 'rotation') {
+                    this.selectedShelf.element.style.transform = `rotate(${value}deg)`;
+                } else if (property === 'x' || property === 'z') {
+                    this.selectedShelf.element.style[property === 'x' ? 'left' : 'top'] = value + 'px';
+                } else if (property === 'size') {
+                    this.selectedShelf.element.style.width = this.getShelfWidth(value) + 'px';
+                    this.selectedShelf.element.style.height = this.getShelfHeight(value) + 'px';
+                }
+                
+                // Update shelf display
+                if (property === 'name' || property === 'category') {
+                    this.selectedShelf.element.querySelector('div').innerHTML = `
+                        <div>${this.selectedShelf.name}</div>
+                        <div class="text-blue-200">${this.selectedShelf.category || 'No category'}</div>
+                    `;
+                }
+                
+                this.updateStats();
+            }
+            
+            deleteSelectedShelf() {
+                if (!this.selectedShelf) return;
+                
+                this.selectedShelf.element.remove();
+                this.shelves = this.shelves.filter(s => s.id !== this.selectedShelf.id);
+                this.selectedShelf = null;
+                
+                document.getElementById('noSelection').classList.remove('hidden');
+                document.getElementById('shelfProperties').classList.add('hidden');
+                
+                this.updateStats();
+            }
+            
+            updateStats() {
+                document.getElementById('totalShelves').textContent = this.shelves.length;
+                
+                const uniqueCategories = new Set(this.shelves.map(s => s.category).filter(c => c));
+                document.getElementById('categoriesUsed').textContent = uniqueCategories.size;
+                
+                const totalCapacity = this.shelves.reduce((sum, shelf) => sum + shelf.maxProducts, 0);
+                document.getElementById('productCapacity').textContent = totalCapacity;
+            }
+            
+            async saveLayout() {
+                try {
+                    const response = await fetch('/admin/vr-store/layout', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            shelves: this.shelves.map(shelf => ({
+                                type: shelf.type,
+                                size: shelf.size,
+                                x: shelf.x,
+                                z: shelf.z,
+                                rotation: shelf.rotation,
+                                category: shelf.category,
+                                name: shelf.name,
+                                maxProducts: shelf.maxProducts
+                            }))
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        this.showNotification('Layout saved successfully!', 'success');
+                    } else {
+                        throw new Error('Failed to save layout');
+                    }
+                } catch (error) {
+                    console.error('Save error:', error);
+                    this.showNotification('Failed to save layout', 'error');
+                }
+            }
+            
+            async loadExistingLayout() {
+                try {
+                    const response = await fetch('/admin/vr-store/layout');
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.shelves && data.shelves.length > 0) {
+                            this.shelves = data.shelves.map(shelf => ({
+                                ...shelf,
+                                id: Date.now() + Math.random()
+                            }));
+                            
+                            this.shelves.forEach(shelf => this.renderShelf(shelf));
+                            this.updateStats();
+                        }
+                    }
+                } catch (error) {
+                    console.error('Load error:', error);
+                }
+            }
+            
+            resetLayout() {
+                if (confirm('Are you sure you want to reset the entire layout? This cannot be undone.')) {
+                    this.shelves.forEach(shelf => shelf.element.remove());
+                    this.shelves = [];
+                    this.selectedShelf = null;
+                    
+                    document.getElementById('noSelection').classList.remove('hidden');
+                    document.getElementById('shelfProperties').classList.add('hidden');
+                    
+                    this.updateStats();
+                }
+            }
+            
+            showPreview() {
+                document.getElementById('previewModal').classList.remove('hidden');
+                this.render3DPreview();
+            }
+            
+            hidePreview() {
+                document.getElementById('previewModal').classList.add('hidden');
+            }
+            
+            render3DPreview() {
+                const container = document.getElementById('store-preview');
+                container.innerHTML = '';
+                
+                // Create Three.js scene
+                const scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x001122);
+                
+                const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(container.offsetWidth, container.offsetHeight);
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                
+                container.appendChild(renderer.domElement);
+                
+                // Add lighting
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
+                scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(10, 10, 5);
+                directionalLight.castShadow = true;
+                scene.add(directionalLight);
+                
+                // Add floor
+                const floorGeometry = new THREE.PlaneGeometry(20, 20);
+                const floorMaterial = new THREE.MeshLambertMaterial({ color: 0x1a1a3a });
+                const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+                floor.rotation.x = -Math.PI / 2;
+                floor.receiveShadow = true;
+                scene.add(floor);
+                
+                // Add shelves
+                this.shelves.forEach(shelf => {
+                    const shelfGeometry = new THREE.BoxGeometry(
+                        this.getShelfWidth(shelf.size) / 40, 
+                        2, 
+                        this.getShelfHeight(shelf.size) / 40
+                    );
+                    const shelfMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2a4e });
+                    const shelfMesh = new THREE.Mesh(shelfGeometry, shelfMaterial);
+                    
+                    shelfMesh.position.x = (shelf.x - 250) / 25;
+                    shelfMesh.position.y = 1;
+                    shelfMesh.position.z = (shelf.z - 250) / 25;
+                    shelfMesh.rotation.y = (shelf.rotation * Math.PI) / 180;
+                    shelfMesh.castShadow = true;
+                    
+                    scene.add(shelfMesh);
+                });
+                
+                // Setup camera controls
+                const controls = new THREE.OrbitControls(camera, renderer.domElement);
+                camera.position.set(0, 5, 10);
+                controls.update();
+                
+                // Render loop
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    controls.update();
+                    renderer.render(scene, camera);
+                };
+                animate();
+            }
+            
+            setTool(tool) {
+                this.currentTool = tool;
+                document.querySelectorAll('[id$="Tool"]').forEach(btn => {
+                    btn.classList.remove('bg-blue-600', 'bg-red-600', 'bg-green-600');
+                    btn.classList.add('bg-gray-600');
+                });
+                
+                const colors = { select: 'bg-blue-600', delete: 'bg-red-600', rotate: 'bg-green-600' };
+                document.getElementById(tool + 'Tool').classList.remove('bg-gray-600');
+                document.getElementById(tool + 'Tool').classList.add(colors[tool]);
+            }
+            
+            updateGridSize() {
+                this.canvas.style.backgroundSize = `${this.gridSize}px ${this.gridSize}px`;
+            }
+            
+            toggleGrid() {
+                this.canvas.classList.toggle('grid-canvas');
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white font-medium z-50 transition-all duration-300 ${
+                    type === 'success' ? 'bg-green-600' : 
+                    type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                }`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(100%)';
+                    setTimeout(() => document.body.removeChild(notification), 300);
+                }, 3000);
+            }
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new VRStoreDesigner();
+        });
+    </script>
+</body>
+</html>
